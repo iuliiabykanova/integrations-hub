@@ -1,5 +1,7 @@
 # integrations-hub
 
+[![CI](https://github.com/iuliiabykanova/integrations-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/iuliiabykanova/integrations-hub/actions/workflows/ci.yml)
+
 Micro-frontend reference architecture: Module Federation, Webpack + Vite, runtime remote registry, resilient loading.
 
 ## Status
