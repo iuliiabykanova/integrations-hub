@@ -10,6 +10,7 @@
     "pnpm": ">=9"
   },
   "scripts": {
+    "dev": "pnpm --filter @integrations-hub/shell dev",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
