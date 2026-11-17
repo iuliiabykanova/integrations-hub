@@ -8,12 +8,23 @@ Micro-frontend reference architecture: Module Federation, Webpack + Vite, runtim
 
 Work in progress. See the [issues](../../issues) for the current roadmap.
 
-## Planned structure
+## Getting started
+
+Requires Node 24 (see `.nvmrc`) and pnpm (version pinned in `package.json`).
+
+```sh
+pnpm install
+pnpm dev     # shell at http://localhost:3000
+```
+
+Checks (the same ones CI runs): `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+
+## Structure
 
 ```
 integrations-hub/
 ├─ apps/
-│  ├─ shell/              # host app: routing, layout, runtime remote loading   (planned)
+│  ├─ shell/              # host app: routing, layout, runtime remote loading   (in progress)
 │  ├─ catalog/            # Vite remote: services showcase                      (planned)
 │  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (planned)
 │  └─ mock-api/           # Node mock backend                                   (planned)
