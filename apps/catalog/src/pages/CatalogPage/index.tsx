@@ -6,14 +6,17 @@ import { serviceCategories, services, type ServiceCategory } from '../../data/se
 import { CATALOG_NS } from '../../i18n/resources';
 import styles from './index.module.css';
 
-type Filter = 'all' | ServiceCategory;
-const filters: readonly Filter[] = ['all', ...serviceCategories];
+const ALL_CATEGORIES = 'all';
+
+type Filter = typeof ALL_CATEGORIES | ServiceCategory;
+const filters: readonly Filter[] = [ALL_CATEGORIES, ...serviceCategories];
 
 export default function CatalogPage() {
   const { t } = useTranslation(CATALOG_NS);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>(ALL_CATEGORIES);
 
-  const visible = filter === 'all' ? services : services.filter((s) => s.category === filter);
+  const visible =
+    filter === ALL_CATEGORIES ? services : services.filter((s) => s.category === filter);
 
   return (
     <section className={styles.page}>
@@ -31,7 +34,7 @@ export default function CatalogPage() {
               aria-pressed={isActive}
               onClick={() => setFilter(value)}
             >
-              {value === 'all' ? t('filter.all') : t(`categories.${value}`)}
+              {value === ALL_CATEGORIES ? t('filter.all') : t(`categories.${value}`)}
             </button>
           );
         })}
