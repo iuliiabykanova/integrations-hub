@@ -1,7 +1,7 @@
 import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { supportedLanguages } from '../../i18n';
-import styles from './index.css';
+import styles from './index.module.css';
 
 export function LanguageSwitcher() {
   const { t, i18n } = useTranslation();

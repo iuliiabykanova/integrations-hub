@@ -45,10 +45,12 @@ export default (_env, argv) => {
             {
               loader: 'css-loader',
               options: {
-                // Treat every .css file as a CSS Module with a default export:
-                // `import styles from './index.css'` -> `styles.app`.
+                // *.module.css files are CSS Modules with a default export
+                // (`import styles from './index.module.css'` -> `styles.app`), the same
+                // convention Vite uses. Plain .css stays global.
                 // Hashed class names keep host and remote styles from colliding.
                 modules: {
+                  auto: true,
                   namedExport: false,
                   exportLocalsConvention: 'as-is',
                   localIdentName: isProduction
