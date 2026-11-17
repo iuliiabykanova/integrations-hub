@@ -2,11 +2,15 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
 import { router } from './router';
-import './i18n';
+// Resources are bundled and there is no async backend, so i18next is ready synchronously
+// and can translate the error below.
+import i18n from './i18n';
 
-const container = document.getElementById('root');
+const ROOT_SELECTOR = '#root';
+
+const container = document.querySelector(ROOT_SELECTOR);
 if (!container) {
-  throw new Error('Root element #root not found');
+  throw new Error(i18n.t('errors.rootNotFound', { selector: ROOT_SELECTOR }));
 }
 
 createRoot(container).render(

@@ -23,5 +23,8 @@
   "notFound": {
     "title": "Страница не найдена",
     "backHome": "На главную"
+  },
+  "errors": {
+    "rootNotFound": "Корневой элемент {{selector}} не найден"
   }
 }
