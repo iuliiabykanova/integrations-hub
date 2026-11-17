@@ -1,3 +1,4 @@
+import cn from 'classnames';
 import { NavLink, Outlet } from 'react-router';
 import styles from './index.css';
 
@@ -17,9 +18,7 @@ export function AppLayout() {
               key={to}
               to={to}
               end={end}
-              className={({ isActive }) =>
-                isActive ? `${styles.navLink} ${styles.navLinkActive}` : styles.navLink
-              }
+              className={({ isActive }) => cn(styles.navLink, isActive && styles.navLinkActive)}
             >
               {label}
             </NavLink>
