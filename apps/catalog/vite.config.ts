@@ -1,6 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { federation } from '@module-federation/vite';
+import { createSharedConfig } from '@integrations-hub/mf-shared';
+import pkg from './package.json';
 
 const port = 3001;
 const origin = `http://localhost:${port}`;
@@ -16,14 +18,8 @@ export default defineConfig({
       exposes: {
         './CatalogPage': './src/pages/CatalogPage/index.tsx',
       },
-      // One copy of each for the whole page: two Reacts break hooks, two i18next instances
-      // break the shared language switch. Moves to packages/mf-shared when the shell joins.
-      shared: {
-        react: { singleton: true },
-        'react-dom': { singleton: true },
-        i18next: { singleton: true },
-        'react-i18next': { singleton: true },
-      },
+      // The same singleton list and version policy as the shell (packages/mf-shared).
+      shared: createSharedConfig(pkg.dependencies),
       // Type sharing between remotes and host is out of scope for now.
       dts: false,
     }),

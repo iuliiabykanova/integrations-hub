@@ -1,0 +1,16 @@
+{
+  "name": "@integrations-hub/mf-shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Single source of truth for Module Federation shared dependencies",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}
