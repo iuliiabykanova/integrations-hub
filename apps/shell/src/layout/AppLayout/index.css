@@ -14,7 +14,7 @@ body {
   flex-direction: column;
 }
 
-.app__header {
+.header {
   display: flex;
   align-items: center;
   gap: 2rem;
@@ -24,26 +24,26 @@ body {
   border-bottom: 1px solid #d0d7de;
 }
 
-.app__logo {
+.logo {
   font-weight: 600;
 }
 
-.app__nav {
+.nav {
   display: flex;
   gap: 1rem;
 }
 
-.app__nav-link {
+.navLink {
   color: #57606a;
   text-decoration: none;
 }
 
-.app__nav-link--active {
+.navLinkActive {
   color: #0969da;
   font-weight: 600;
 }
 
-.app__content {
+.content {
   flex: 1;
   padding: 1.5rem;
 }

@@ -40,7 +40,24 @@ export default (_env, argv) => {
         },
         {
           test: /\.css$/,
-          use: ['style-loader', 'css-loader'],
+          use: [
+            'style-loader',
+            {
+              loader: 'css-loader',
+              options: {
+                // Treat every .css file as a CSS Module with a default export:
+                // `import styles from './index.css'` -> `styles.app`.
+                // Hashed class names keep host and remote styles from colliding.
+                modules: {
+                  namedExport: false,
+                  exportLocalsConvention: 'as-is',
+                  localIdentName: isProduction
+                    ? '[hash:base64:6]'
+                    : '[folder]__[local]--[hash:base64:5]',
+                },
+              },
+            },
+          ],
         },
       ],
     },
