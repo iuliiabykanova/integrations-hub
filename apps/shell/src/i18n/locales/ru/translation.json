@@ -16,15 +16,14 @@
     "title": "Integrations Hub",
     "description": "Подключите свой магазин на маркетплейсе к сервисам логистики, платежей и аналитики."
   },
-  "catalog": {
-    "title": "Каталог",
-    "placeholder": "Здесь будет каталог сервисов, загруженный как remote-модуль."
-  },
   "notFound": {
     "title": "Страница не найдена",
     "backHome": "На главную"
   },
   "errors": {
-    "rootNotFound": "Корневой элемент {{selector}} не найден"
+    "rootNotFound": "Корневой элемент {{selector}} не найден",
+    "registryRequest": "Не удалось загрузить реестр remote-модулей (HTTP {{status}})",
+    "registryInvalid": "Реестр remote-модулей имеет неверный формат",
+    "remoteInvalid": "Remote-модуль {{id}} не экспортирует React-компонент по умолчанию"
   }
 }

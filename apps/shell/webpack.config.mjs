@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
@@ -6,6 +7,7 @@ import { createSharedConfig } from '@integrations-hub/mf-shared';
 import pkg from './package.json' with { type: 'json' };
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
+const registryPath = path.resolve(dirname, '../../infra/registry.json');
 
 /** @type {(env: unknown, argv: { mode?: string }) => import('webpack').Configuration} */
 export default (_env, argv) => {
@@ -92,6 +94,21 @@ export default (_env, argv) => {
       port: 3000,
       // Serve index.html for unknown paths so client-side routes survive a page reload.
       historyApiFallback: true,
+      // The runtime remote registry. Read on every request, so editing infra/registry.json
+      // (e.g. pointing a remote at another version) takes effect on the next page load,
+      // without rebuilding or restarting the shell. In production nginx serves this file.
+      setupMiddlewares: (middlewares) => {
+        middlewares.unshift({
+          name: 'remote-registry',
+          path: '/registry.json',
+          middleware: (_req, res) => {
+            res.setHeader('Content-Type', 'application/json');
+            res.setHeader('Cache-Control', 'no-store');
+            fs.createReadStream(registryPath).pipe(res);
+          },
+        });
+        return middlewares;
+      },
     },
   };
 };

@@ -16,7 +16,7 @@ export default defineConfig({
       // mf-manifest.json lets the shell discover exposes, shared deps and assets at runtime.
       manifest: true,
       exposes: {
-        './CatalogPage': './src/pages/CatalogPage/index.tsx',
+        './CatalogPage': './src/exposes/CatalogPage.ts',
       },
       // The same singleton list and version policy as the shell (packages/mf-shared).
       shared: createSharedConfig(pkg.dependencies),
