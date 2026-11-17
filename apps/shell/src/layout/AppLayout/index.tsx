@@ -1,6 +1,7 @@
 import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
+import { LanguageSwitcher } from '../LanguageSwitcher';
 import styles from './index.css';
 
 const navItems = [
@@ -27,6 +28,9 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        <div className={styles.headerEnd}>
+          <LanguageSwitcher />
+        </div>
       </header>
       <main className={styles.content}>
         <Outlet />

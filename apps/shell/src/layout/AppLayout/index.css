@@ -33,6 +33,10 @@ body {
   gap: 1rem;
 }
 
+.headerEnd {
+  margin-left: auto;
+}
+
 .navLink {
   color: #57606a;
   text-decoration: none;

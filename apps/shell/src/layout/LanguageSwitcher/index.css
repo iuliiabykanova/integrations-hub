@@ -1,0 +1,30 @@
+.switcher {
+  display: flex;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.button {
+  padding: 0.25rem 0.625rem;
+  border: none;
+  background: transparent;
+  color: #57606a;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.button + .button {
+  border-left: 1px solid #d0d7de;
+}
+
+.button:hover {
+  background: #f6f8fa;
+}
+
+.active,
+.active:hover {
+  background: #0969da;
+  color: #ffffff;
+}
