@@ -23,5 +23,8 @@
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"
+  },
+  "errors": {
+    "rootNotFound": "Root element {{selector}} not found"
   }
 }

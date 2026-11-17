@@ -1,0 +1,42 @@
+{
+  "title": "Service catalog",
+  "errors": {
+    "rootNotFound": "Root element {{selector}} not found"
+  },
+  "subtitle": "Pick the services to connect to your marketplace store.",
+  "filter": {
+    "label": "Filter by category",
+    "all": "All"
+  },
+  "categories": {
+    "logistics": "Logistics",
+    "payments": "Payments",
+    "analytics": "Analytics"
+  },
+  "services": {
+    "expressDelivery": {
+      "name": "Express delivery",
+      "description": "Same-day courier delivery for orders placed before noon."
+    },
+    "pickupPoints": {
+      "name": "Pickup points",
+      "description": "Let buyers collect orders from a nationwide network of pickup points."
+    },
+    "cardPayments": {
+      "name": "Card payments",
+      "description": "Accept bank cards with automatic payouts to your account."
+    },
+    "instalments": {
+      "name": "Instalments",
+      "description": "Offer buyers to split a purchase into interest-free payments."
+    },
+    "salesAnalytics": {
+      "name": "Sales analytics",
+      "description": "Daily revenue, conversion and top products in one dashboard."
+    },
+    "reviewMonitoring": {
+      "name": "Review monitoring",
+      "description": "Get notified about new reviews and reply from one place."
+    }
+  }
+}
