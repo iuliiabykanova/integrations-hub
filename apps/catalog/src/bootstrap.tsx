@@ -5,7 +5,7 @@ import './index.css';
 // Initialize i18next before the catalog namespace is added to it (resources.ts, also
 // imported by the page). Resources are bundled, so i18next is ready synchronously.
 import './i18n';
-import { CATALOG_NS } from './i18n/resources';
+import { CATALOG_NS } from './i18n/namespace';
 import CatalogPage from './pages/CatalogPage';
 
 const ROOT_SELECTOR = '#root';

@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ServiceCard } from '../../components/ServiceCard';
 import { serviceCategories, services, type ServiceCategory } from '../../data/services';
-import { CATALOG_NS } from '../../i18n/resources';
+import { CATALOG_NS } from '../../i18n/namespace';
+// Exposed module: register the catalog texts in whichever i18next instance is running.
+import '../../i18n/resources';
 import styles from './index.module.css';
 
 const ALL_CATEGORIES = 'all';

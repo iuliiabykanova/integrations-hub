@@ -1,4 +1,5 @@
 import i18next from 'i18next';
+import { CATALOG_NS } from './namespace';
 import en from './locales/en/catalog.json';
 import ru from './locales/ru/catalog.json';
 
@@ -6,7 +7,7 @@ import ru from './locales/ru/catalog.json';
 // instance is already running: its own when it runs standalone, the shell's when it is
 // loaded as a remote (i18next is a shared singleton). Switching the language in the shell
 // then switches the catalog too. i18next must be initialized before this module runs.
-export const CATALOG_NS = 'catalog';
+// Import this module for its side effect from every exposed module that renders texts.
 
 const bundles = {
   en,

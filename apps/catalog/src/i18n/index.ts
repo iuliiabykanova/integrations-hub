@@ -3,6 +3,7 @@
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
+import { CATALOG_NS } from './namespace';
 
 i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng;
@@ -12,6 +13,11 @@ void i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
+    // Match the type declarations (i18next.d.ts): standalone, the catalog namespace is the
+    // default one. Inside the shell the default stays the shell's, so catalog components
+    // still pass CATALOG_NS explicitly.
+    ns: [CATALOG_NS],
+    defaultNS: CATALOG_NS,
     supportedLngs: ['en', 'ru'],
     nonExplicitSupportedLngs: true,
     fallbackLng: 'en',
