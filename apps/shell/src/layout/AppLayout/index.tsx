@@ -1,26 +1,29 @@
 import cn from 'classnames';
+import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet } from 'react-router';
 import styles from './index.css';
 
 const navItems = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/catalog', label: 'Catalog', end: false },
-];
+  { to: '/', labelKey: 'nav.home', end: true },
+  { to: '/catalog', labelKey: 'nav.catalog', end: false },
+] as const;
 
 export function AppLayout() {
+  const { t } = useTranslation();
+
   return (
     <div className={styles.app}>
       <header className={styles.header}>
-        <span className={styles.logo}>Integrations Hub</span>
-        <nav className={styles.nav} aria-label="Main">
-          {navItems.map(({ to, label, end }) => (
+        <span className={styles.logo}>{t('app.title')}</span>
+        <nav className={styles.nav} aria-label={t('nav.label')}>
+          {navItems.map(({ to, labelKey, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) => cn(styles.navLink, isActive && styles.navLinkActive)}
             >
-              {label}
+              {t(labelKey)}
             </NavLink>
           ))}
         </nav>

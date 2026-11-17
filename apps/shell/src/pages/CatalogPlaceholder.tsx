@@ -1,8 +1,12 @@
+import { useTranslation } from 'react-i18next';
+
 export function CatalogPlaceholder() {
+  const { t } = useTranslation();
+
   return (
     <section>
-      <h1>Catalog</h1>
-      <p>The service catalog will be loaded here as a remote module.</p>
+      <h1>{t('catalog.title')}</h1>
+      <p>{t('catalog.placeholder')}</p>
     </section>
   );
 }

@@ -1,0 +1,27 @@
+{
+  "app": {
+    "title": "Integrations Hub"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "catalog": "Catalog"
+  },
+  "language": {
+    "label": "Interface language",
+    "en": "English",
+    "ru": "Русский"
+  },
+  "home": {
+    "title": "Integrations Hub",
+    "description": "Connect your marketplace store to logistics, payments and analytics services."
+  },
+  "catalog": {
+    "title": "Catalog",
+    "placeholder": "The service catalog will be loaded here as a remote module."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "backHome": "Back to home"
+  }
+}
