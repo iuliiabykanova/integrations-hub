@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import HtmlWebpackPlugin from 'html-webpack-plugin';
+import { ModuleFederationPlugin } from '@module-federation/enhanced/webpack';
+import { createSharedConfig } from '@integrations-hub/mf-shared';
+import pkg from './package.json' with { type: 'json' };
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -9,10 +12,15 @@ export default (_env, argv) => {
   const isProduction = argv.mode === 'production';
 
   return {
-    entry: './src/index.tsx',
+    entry: './src/index.ts',
     output: {
       path: path.resolve(dirname, 'dist'),
-      filename: isProduction ? '[name].[contenthash].js' : '[name].js',
+      // The entry (main.js) keeps a stable name: the MF runtime resolves the entry chunk's
+      // path before [contenthash] exists. It is tiny (just the async boundary), so it can be
+      // served with a short cache like remoteEntry.js. All real code lives in async chunks,
+      // which keep content hashes for long-term caching.
+      filename: '[name].js',
+      chunkFilename: isProduction ? '[name].[contenthash].js' : '[name].js',
       publicPath: '/',
       clean: true,
     },
@@ -63,7 +71,22 @@ export default (_env, argv) => {
         },
       ],
     },
-    plugins: [new HtmlWebpackPlugin({ template: './public/index.html' })],
+    plugins: [
+      new HtmlWebpackPlugin({ template: './public/index.html' }),
+      new ModuleFederationPlugin({
+        name: 'shell',
+        // The container entry needs a stable name: [contenthash] from output.filename is not
+        // available for it.
+        filename: 'remoteEntry.js',
+        // No remotes at build time: they are registered at runtime from registry.json,
+        // so a remote can be redeployed or rolled back without rebuilding the shell.
+        remotes: {},
+        // The same singleton list and version policy as every remote (packages/mf-shared).
+        shared: createSharedConfig(pkg.dependencies),
+        // Type sharing between remotes and host is out of scope for now.
+        dts: false,
+      }),
+    ],
     devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
     devServer: {
       port: 3000,
