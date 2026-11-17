@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Integrations Hub"
+    "title": "Integrations Hub",
+    "loading": "Loading…"
   },
   "nav": {
     "label": "Main",
