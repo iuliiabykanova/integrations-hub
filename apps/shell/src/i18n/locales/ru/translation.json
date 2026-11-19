@@ -25,6 +25,8 @@
     "rootNotFound": "Корневой элемент {{selector}} не найден",
     "registryRequest": "Не удалось загрузить реестр remote-модулей (HTTP {{status}})",
     "registryInvalid": "Реестр remote-модулей имеет неверный формат",
-    "remoteInvalid": "Remote-модуль {{id}} не экспортирует React-компонент по умолчанию"
+    "remoteInvalid": "Remote-модуль {{id}} не экспортирует React-компонент по умолчанию",
+    "remoteUnavailable": "Не удалось загрузить remote-модуль {{id}}",
+    "remoteTimeout": "Remote-модуль {{id}} не загрузился за {{seconds}} с"
   }
 }

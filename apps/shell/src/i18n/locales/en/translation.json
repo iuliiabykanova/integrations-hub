@@ -25,6 +25,8 @@
     "rootNotFound": "Root element {{selector}} not found",
     "registryRequest": "Could not load the remote registry (HTTP {{status}})",
     "registryInvalid": "The remote registry has an invalid format",
-    "remoteInvalid": "Remote module {{id}} has no React component as its default export"
+    "remoteInvalid": "Remote module {{id}} has no React component as its default export",
+    "remoteUnavailable": "Remote module {{id}} could not be loaded",
+    "remoteTimeout": "Remote module {{id}} did not load within {{seconds}} s"
   }
 }
