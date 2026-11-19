@@ -11,7 +11,7 @@ const navItems = [
 
 export function AppLayout() {
   const { t } = useTranslation();
-  // "loading" while a lazy route (e.g. a remote) is being fetched after a link click.
+  // "loading" while a route's loader (e.g. a remote) is running after a link click.
   const isLoading = useNavigation().state === 'loading';
 
   return (
