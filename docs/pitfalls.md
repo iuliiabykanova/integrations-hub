@@ -1,0 +1,185 @@
+# Pitfalls log
+
+Problems, traps and surprises met while building this project: what broke, why, how it was
+solved, and whether it is worth reporting upstream. Newest entries go to the top of their
+section.
+
+Each entry:
+
+- **Symptom**: what was observed
+- **Cause**: why it happens (with the source file or version, when found)
+- **Fix**: what the project does about it, and where
+- **Upstream**: `report candidate` (worth an issue or PR; search for duplicates first),
+  `reported: <link>`, `fixed in <version>`, or `no` (works as designed or our mistake)
+
+| #   | Area              | Pitfall                                                           | Upstream         |
+| --- | ----------------- | ----------------------------------------------------------------- | ---------------- |
+| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary     | report candidate |
+| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader            | report candidate |
+| 3   | Module Federation | Retrying a failed remote needs no cache busting                   | no               |
+| 4   | Module Federation | A load timeout does not cancel the download                       | no               |
+| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x          | report candidate |
+| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                | no               |
+| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev     | report candidate |
+| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached             | unverified       |
+| 9   | i18n              | Remote's default namespace: types said one thing, runtime another | no               |
+| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`            | no               |
+| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers       | no               |
+| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`    | no               |
+| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet            | no (waiting)     |
+| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                               | no               |
+| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows   | no               |
+
+## Routing
+
+### 1. A failed `lazy` route renders nothing, not its error boundary
+
+- **Symptom**: `/catalog` used `lazy: () => loadRemoteComponent(...)` and a static
+  `ErrorBoundary`. With the remote down, the lazy function rejected (retries visibly ran),
+  the shell header rendered, but `<main>` stayed empty: no error boundary, no console error.
+- **Cause**: react-router 8.5.1, `_renderMatches` in `dist/development/lib/hooks.js`
+  (around line 745): while a matched route still has `route.lazy`, rendering is cut to the
+  nearest `HydrateFallback` (or the root). `lazy` is removed from the route only after it
+  resolves, so after a rejection the route keeps it forever. The same check for a loader
+  skips routes that have an error (`errors[route.id] === undefined`); the lazy branch does not.
+  The router itself is fine with retrying: a rejected lazy promise is dropped from
+  `lazyRouteFunctionCache` (`lib/router/router.js:2331`).
+- **Fix**: remote routes load the remote in a `loader` and render it with a static
+  `Component` (`apps/shell/src/remotes/remoteRoute.ts`, `RemotePage.tsx`). Loader errors
+  reach the route's `ErrorBoundary`; progress bar and `HydrateFallback` still work.
+- **Upstream**: report candidate (remix-run/react-router). Repro: data router, child route
+  with static `ErrorBoundary` + `lazy` that rejects; expected the boundary, got an empty outlet.
+
+### 2. `useLoaderData<T>` treats a component type as a loader
+
+- **Symptom**: a loader returning a React component, read with
+  `useLoaderData<ComponentType>()`, failed type checking: "JSX element type 'Page' does not
+  have any construct or call signatures".
+- **Cause**: `SerializeFrom<T>` (`lib/types/route-data.d.ts`) assumes any function type is
+  the loader and infers its serialized return type. A function component is a function type.
+  Typing it as a client loader (`ClientLoaderFunctionArgs`) does not help in data mode: the
+  route's `loader` type then no longer matches.
+- **Fix**: return an object, `{ Page }`, and read `useLoaderData<RemotePageData>()`.
+- **Upstream**: report candidate (docs or types): a documented way to type non-serializable
+  client data in data mode.
+
+## Module Federation
+
+### 3. Retrying a failed remote needs no cache busting
+
+- **Finding** (good to know, not a bug): before building retries, the MF runtime caches were
+  checked. `@module-federation/runtime-core` 2.9.2 drops a failed manifest from
+  `manifestLoading` (`plugins/snapshot/SnapshotHandler.js:184`) and a failed remote entry from
+  `globalLoading` (`utils/load.js:240`). A plain second `loadRemote()` refetches.
+- **Fix**: none needed; `apps/shell/src/remotes/resilience.ts` just retries.
+- **Upstream**: no.
+
+### 4. A load timeout does not cancel the download
+
+- **Symptom/design note**: `Promise.race` with a timer rejects, but the underlying fetch or
+  script load keeps going.
+- **Cause**: `loadRemote()` takes no `AbortSignal`.
+- **Fix**: accepted on purpose. The pending load stays in the MF cache, so the next retry
+  joins it instead of starting a second download (`withTimeout` in `resilience.ts`).
+- **Upstream**: no (an abort option would be a feature request).
+
+### 5. Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x
+
+- **Symptom**: the shell build fails after bumping webpack to 5.112.0: enhanced cannot
+  resolve `webpack/lib/util/extractUrlAndGlobal`.
+- **Cause**: webpack 5.112.0 moved the file to `lib/externals/`; enhanced 2.9.2 and 2.9.3
+  still require the old path (a deep import into webpack internals).
+- **Fix**: webpack pinned to 5.111.1. Check before bumping:
+  `pnpm --filter @integrations-hub/shell build`.
+- **Upstream**: report candidate (module-federation/core), check for an existing issue first.
+
+### 6. The host entry chunk must not have `[contenthash]`
+
+- **Constraint**: the shell's `output.filename` cannot be `[name].[contenthash].js`.
+- **Cause**: the MF runtime computes the entry chunk's path before `[contenthash]` exists.
+- **Fix**: entry is `[name].js` (tiny: only the async boundary), async chunks keep hashes
+  (`apps/shell/webpack.config.mjs`). Serve the entry with a short cache, like `remoteEntry.js`.
+- **Upstream**: no (known constraint).
+
+### 7. Vite remote in a Webpack host: "can't detect preamble" in dev
+
+- **Symptom**: in dev, loading the catalog (Vite) into the shell (Webpack) page threw
+  `@vitejs/plugin-react can't detect preamble`.
+- **Cause**: Vite injects the React Fast Refresh preamble into its own `index.html`. The host
+  page is not Vite's, so the remote's modules run without it.
+- **Fix**: the catalog exposes a thin wrapper, `apps/catalog/src/exposes/CatalogPage.ts`,
+  that imports `@vitejs/plugin-react/preamble` first. No-op in production builds.
+- **Upstream**: report candidate (`@module-federation/vite`): inject the preamble for
+  exposed modules in dev, or document the wrapper.
+
+### 8. A failed `import()` of a remote chunk may stay cached
+
+- **Concern** (not reproduced yet): if a remote's async chunk, not its entry, fails to load
+  as an ES module, the browser may keep the failed module record, so a retry in the same tab
+  fails again.
+- **Fix**: the root error page offers a full reload. To verify when e2e tests exist.
+- **Upstream**: unverified.
+
+## i18n
+
+### 9. Remote's default namespace: types said one thing, runtime another
+
+- **Symptom**: standalone catalog rendered raw keys (`title`) while `t('title')` type-checked.
+- **Cause**: `i18next.d.ts` declared `defaultNS: 'catalog'`, but the standalone init kept
+  i18next's default namespace, `translation`.
+- **Fix**: `ns`/`defaultNS` set in the standalone init from the same constant the types use
+  (`apps/catalog/src/i18n/namespace.ts`, no side effects). Inside the shell the default
+  namespace is the shell's, so catalog components always pass `CATALOG_NS` explicitly.
+- **Upstream**: no.
+
+### 10. `<html lang>` got `ru-RU` instead of the resolved `ru`
+
+- **Symptom**: `<html lang="ru-RU">` on a page rendered from the `ru` resources.
+- **Cause**: the `languageChanged` handler used the detected code (`i18n.language`).
+- **Fix**: use `i18n.resolvedLanguage`, in the shell and the catalog.
+- **Upstream**: no.
+
+## Styles and TypeScript
+
+### 11. CSS Modules naming must be `*.module.css` for both bundlers
+
+- **Cause**: Vite only treats `*.module.css` as CSS Modules; Webpack's css-loader can be told
+  anything.
+- **Fix**: one convention, `*.module.css`, with css-loader `modules.auto` in the shell.
+- **Upstream**: no.
+
+### 12. `classnames` object form fails with `noUncheckedIndexedAccess`
+
+- **Symptom**: `cn({ [styles.active]: isActive })` does not compile.
+- **Cause**: with `noUncheckedIndexedAccess`, `styles.active` is `string | undefined`, which
+  is not a valid computed key.
+- **Fix**: argument form, `cn(styles.a, isActive && styles.b)`.
+- **Upstream**: no.
+
+## Tooling
+
+### 13. TypeScript 7 is not supported by typescript-eslint yet
+
+- **Fix**: TypeScript pinned to 6.x; revisit when typescript-eslint supports 7.
+- **Upstream**: no (waiting on their release).
+
+### 14. pnpm blocks `@swc/core` postinstall
+
+- **Symptom**: pnpm refuses to run install scripts of new packages.
+- **Cause**: pnpm's build-script allowlist (`allowBuilds` in `pnpm-workspace.yaml`).
+- **Fix**: `@swc/core: false`: its binary comes from optional dependencies, the postinstall
+  is not needed. Every new package with an install script is a separate, explicit decision.
+- **Upstream**: no (works as designed, and a good default).
+
+## Testing
+
+### 15. Headless Chrome `--virtual-time-budget` misleads on timed flows
+
+- **Symptom**: `--dump-dom` showed an empty route for a flow with retries and pauses, hard to
+  tell from a real bug.
+- **Cause**: virtual time fast-forwards timers, but the dump is not tied to the app finishing
+  its work; no console or network output either.
+- **Fix**: for timed scenarios, drive Chrome over CDP (`--remote-debugging-port` plus the
+  `WebSocket` built into Node 22+): real time, console, network requests, clicks.
+  Playwright e2e will replace this.
+- **Upstream**: no.
