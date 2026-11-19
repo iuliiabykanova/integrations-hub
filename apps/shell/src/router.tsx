@@ -3,7 +3,7 @@ import { AppLayout } from './layout/AppLayout';
 import { AppLoader } from './layout/AppLoader';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { loadRemoteComponent } from './remotes/loadRemoteComponent';
+import { remoteRoute } from './remotes/remoteRoute';
 
 export const router = createBrowserRouter([
   {
@@ -14,8 +14,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       // The catalog is a separately deployed remote. It is fetched only when the route is
-      // first visited; registry.json says where it currently lives.
-      { path: 'catalog', lazy: () => loadRemoteComponent('catalog/CatalogPage') },
+      // first visited; registry.json says where it currently lives. If it fails, only this
+      // route shows a fallback.
+      { path: 'catalog', ...remoteRoute('catalog/CatalogPage') },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

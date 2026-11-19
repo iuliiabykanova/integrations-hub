@@ -35,12 +35,12 @@ async function loadOnce(id: string): Promise<ComponentType> {
 
 /**
  * Load a component exposed by a remote, e.g. `catalog/CatalogPage`, registering the remotes
- * from registry.json first. Returns it in the shape react-router's `lazy` route option expects.
- * Each attempt is limited by a timeout; temporary failures are retried with a growing pause.
- * What finally fails is a `RemoteLoadError`, shown by the route's error boundary.
+ * from registry.json first. Each attempt is limited by a timeout; temporary failures are
+ * retried with a growing pause. What finally fails is a `RemoteLoadError`, shown by the
+ * route's error boundary.
  */
-export async function loadRemoteComponent(id: string): Promise<{ Component: ComponentType }> {
-  const Component = await withRetry(
+export function loadRemoteComponent(id: string): Promise<ComponentType> {
+  return withRetry(
     () =>
       withTimeout(
         loadOnce(id),
@@ -58,5 +58,4 @@ export async function loadRemoteComponent(id: string): Promise<{ Component: Comp
       shouldRetry: isRetryableRemoteError,
     },
   );
-  return { Component };
 }
