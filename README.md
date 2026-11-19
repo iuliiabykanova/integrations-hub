@@ -77,5 +77,7 @@ integrations-hub/
 │  └─ mf-shared/          # single source of truth for shared deps
 ├─ infra/                 # registry.json; nginx, Docker                        (in progress)
 ├─ e2e/                   # Playwright scenarios                                (planned)
-└─ docs/adr/              # architecture decision records                       (planned)
+└─ docs/
+   ├─ adr/                # architecture decision records                       (planned)
+   └─ pitfalls.md         # traps met along the way: cause, fix, upstream status
 ```
