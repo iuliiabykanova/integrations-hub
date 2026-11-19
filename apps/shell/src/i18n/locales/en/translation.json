@@ -31,6 +31,12 @@
     "backHome": "Back to home",
     "details": "Technical details"
   },
+  "appError": {
+    "title": "Something went wrong",
+    "description": "The application ran into an error. Reload the page to continue.",
+    "reload": "Reload page",
+    "details": "Technical details"
+  },
   "errors": {
     "rootNotFound": "Root element {{selector}} not found",
     "registryRequest": "Could not load the remote registry (HTTP {{status}})",
