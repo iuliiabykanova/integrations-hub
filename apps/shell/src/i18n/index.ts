@@ -14,7 +14,9 @@ export const resources = {
 } as const;
 
 i18n.on('languageChanged', (lng) => {
-  document.documentElement.lang = lng;
+  // lng is what was detected (e.g. ru-RU); resolvedLanguage is the supported language
+  // actually in use (ru), which is what the page content is in.
+  document.documentElement.lang = i18n.resolvedLanguage ?? lng;
 });
 
 void i18n

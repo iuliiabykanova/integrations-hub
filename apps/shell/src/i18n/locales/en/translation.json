@@ -1,6 +1,7 @@
 {
   "app": {
-    "title": "Integrations Hub"
+    "title": "Integrations Hub",
+    "loading": "Loading…"
   },
   "nav": {
     "label": "Main",
@@ -16,15 +17,14 @@
     "title": "Integrations Hub",
     "description": "Connect your marketplace store to logistics, payments and analytics services."
   },
-  "catalog": {
-    "title": "Catalog",
-    "placeholder": "The service catalog will be loaded here as a remote module."
-  },
   "notFound": {
     "title": "Page not found",
     "backHome": "Back to home"
   },
   "errors": {
-    "rootNotFound": "Root element {{selector}} not found"
+    "rootNotFound": "Root element {{selector}} not found",
+    "registryRequest": "Could not load the remote registry (HTTP {{status}})",
+    "registryInvalid": "The remote registry has an invalid format",
+    "remoteInvalid": "Remote module {{id}} has no React component as its default export"
   }
 }

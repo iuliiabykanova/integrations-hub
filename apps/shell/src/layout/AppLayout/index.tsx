@@ -1,6 +1,6 @@
 import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useNavigation } from 'react-router';
 import { LanguageSwitcher } from '../LanguageSwitcher';
 import styles from './index.module.css';
 
@@ -11,6 +11,8 @@ const navItems = [
 
 export function AppLayout() {
   const { t } = useTranslation();
+  // "loading" while a lazy route (e.g. a remote) is being fetched after a link click.
+  const isLoading = useNavigation().state === 'loading';
 
   return (
     <div className={styles.app}>
@@ -31,7 +33,12 @@ export function AppLayout() {
         <div className={styles.headerEnd}>
           <LanguageSwitcher />
         </div>
+        {isLoading && <div className={styles.progress} aria-hidden="true" />}
       </header>
+      {/* Always rendered, so screen readers announce the change when loading starts. */}
+      <div className={styles.visuallyHidden} role="status" aria-live="polite">
+        {isLoading ? t('app.loading') : ''}
+      </div>
       <main className={styles.content}>
         <Outlet />
       </main>
