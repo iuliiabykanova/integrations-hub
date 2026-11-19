@@ -35,6 +35,31 @@ its Module Federation entry points: `http://localhost:3001/remoteEntry.js` and
 - The catalog adds its own i18n namespace to the shell's shared i18next instance, so the
   shell's language switch covers it.
 
+## When a remote fails
+
+A broken remote must not take the shell down with it.
+
+- **Timeout and retry.** Each load attempt (registry + remote entry + exposed module) is
+  limited to 8 s. Temporary failures (network, server down, timeout) are retried twice, after
+  0.5 s and 1.5 s. Contract errors (a malformed registry, a module without a default
+  component) are not retried, since retrying cannot fix them.
+- **Contained fallback.** A remote route (`remoteRoute()` in `apps/shell/src/remotes`) loads
+  its remote in a route loader and has its own error boundary. A failed load or a crash while
+  the remote renders replaces only that route: the header and navigation keep working, and
+  the fallback explains what happened (timeout, unavailable, broken, crashed).
+- **Retry without a reload.** "Try again" navigates to the same URL; react-router reruns the
+  loader of a route that has no data, and the Module Federation runtime has already dropped
+  the failed download from its cache.
+- **Shell errors.** An error in the shell itself is caught by the root error page, which
+  offers a full page reload.
+
+The remote is loaded in a `loader`, not in `lazy`: in react-router 8.5.1 a route whose `lazy`
+rejected keeps it and is left out of rendering together with its error boundary, so the user
+would get an empty page instead of the fallback.
+
+Known limitation: if a remote's async chunk (not its entry) fails, the browser may cache the
+failed `import()`, and only a page reload helps.
+
 Checks (the same ones CI runs): `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ## Structure

@@ -1,5 +1,6 @@
 import { registerRemotes } from '@module-federation/enhanced/runtime';
 import i18n from '../i18n';
+import { RemoteLoadError } from './RemoteLoadError';
 
 // Remotes are not known at build time. The shell reads them from registry.json at runtime,
 // so a remote can be redeployed or rolled back by editing one file, without a shell release.
@@ -35,7 +36,8 @@ async function fetchRegistry(): Promise<RemoteRegistry> {
   }
   const data: unknown = await response.json();
   if (!isRemoteRegistry(data)) {
-    throw new Error(i18n.t('errors.registryInvalid'));
+    // A broken registry is a deploy mistake: retrying the same file cannot fix it.
+    throw new RemoteLoadError(i18n.t('errors.registryInvalid'), 'invalid');
   }
   return data;
 }

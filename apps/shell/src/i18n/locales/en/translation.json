@@ -21,10 +21,28 @@
     "title": "Page not found",
     "backHome": "Back to home"
   },
+  "remoteError": {
+    "title": "This section is temporarily unavailable",
+    "timeout": "The section is taking too long to respond. Check your connection and try again.",
+    "unavailable": "We could not load this section. It may be updating right now; try again in a moment.",
+    "invalid": "This section is installed incorrectly. We are already working on it.",
+    "crashed": "Something went wrong in this section. Try again or come back later.",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "details": "Technical details"
+  },
+  "appError": {
+    "title": "Something went wrong",
+    "description": "The application ran into an error. Reload the page to continue.",
+    "reload": "Reload page",
+    "details": "Technical details"
+  },
   "errors": {
     "rootNotFound": "Root element {{selector}} not found",
     "registryRequest": "Could not load the remote registry (HTTP {{status}})",
     "registryInvalid": "The remote registry has an invalid format",
-    "remoteInvalid": "Remote module {{id}} has no React component as its default export"
+    "remoteInvalid": "Remote module {{id}} has no React component as its default export",
+    "remoteUnavailable": "Remote module {{id}} could not be loaded",
+    "remoteTimeout": "Remote module {{id}} did not load within {{seconds}} s"
   }
 }
