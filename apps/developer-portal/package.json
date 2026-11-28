@@ -1,0 +1,40 @@
+{
+  "name": "@integrations-hub/developer-portal",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "webpack serve --mode development",
+    "build": "webpack --mode production",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@reduxjs/toolkit": "2.14.0",
+    "classnames": "2.5.1",
+    "i18next": "26.7.1",
+    "i18next-browser-languagedetector": "8.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "17.1.11",
+    "react-redux": "9.3.1"
+  },
+  "devDependencies": {
+    "@integrations-hub/mf-shared": "workspace:*",
+    "@module-federation/enhanced": "2.9.3",
+    "@swc/core": "1.16.20",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "css-loader": "7.1.5",
+    "html-webpack-plugin": "5.6.8",
+    "jsdom": "30.1.3",
+    "style-loader": "4.0.0",
+    "swc-loader": "0.2.7",
+    "vitest": "5.1.0",
+    "webpack": "5.111.1",
+    "webpack-cli": "7.3.1",
+    "webpack-dev-server": "6.1.0"
+  }
+}
