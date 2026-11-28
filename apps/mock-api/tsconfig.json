@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Node runs the .ts sources directly by stripping types (Node 24), no build step.
+    // These options make `tsc` reject what type stripping cannot handle:
+    // - relative imports must name the .ts file, as Node resolves them literally;
+    "allowImportingTsExtensions": true,
+    // - no enums, namespaces or parameter properties (they need code generation);
+    "erasableSyntaxOnly": true,
+    // - type-only imports must say `import type`, or Node would try to import a missing value.
+    "verbatimModuleSyntax": true,
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
