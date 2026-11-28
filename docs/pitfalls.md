@@ -30,6 +30,7 @@ Each entry:
 | 14  | Tooling           | pnpm blocks `@swc/core` postinstall                               | no               |
 | 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows   | no               |
 | 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`       | fixed in 2.9.3   |
+| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation  | no               |
 
 ## Routing
 
@@ -189,6 +190,21 @@ Each entry:
 - **Upstream**: no (works as designed, and a good default).
 
 ## Testing
+
+### 17. Headless Chrome rejects `navigator.clipboard.writeText` without focus emulation
+
+- **Symptom**: checking the developer portal's "Copy" button over CDP, the click always
+  ended in the "could not copy" fallback, even with clipboard permissions granted via
+  `Browser.grantPermissions` and the click sent with `userGesture: true`.
+- **Cause**: the Clipboard API writes only from a focused document, and a headless page is not
+  focused (Chrome 158.0.8127.37, `--headless=new`). The rejection is the same one a real user
+  gets in a background tab, so the app's fallback was right; the check was wrong.
+- **Fix**: in CDP checks, send `Emulation.setFocusEmulationEnabled { enabled: true }` before
+  navigating, plus `Browser.grantPermissions` for `clipboardReadWrite` and
+  `clipboardSanitizedWrite`; then `navigator.clipboard.readText()` returns the copied secret.
+  Without focus emulation the same script checks the fallback path. Unit tests mock the
+  Clipboard API (jsdom has none): `NewKeySecret.test.tsx`.
+- **Upstream**: no.
 
 ### 15. Headless Chrome `--virtual-time-budget` misleads on timed flows
 
