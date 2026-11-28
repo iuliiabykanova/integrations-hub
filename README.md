@@ -14,13 +14,13 @@ Requires Node 24 (see `.nvmrc`) and pnpm (version pinned in `package.json`).
 
 ```sh
 pnpm install
-pnpm dev     # shell at http://localhost:3000, catalog remote at http://localhost:3001
+pnpm dev     # shell :3000, catalog remote (Vite) :3001, developer portal remote (Webpack) :3002
 ```
 
-Open `http://localhost:3000/catalog`: the shell reads `infra/registry.json` at runtime and
-loads the catalog page from the catalog remote. The catalog also runs on its own and serves
-its Module Federation entry points: `http://localhost:3001/remoteEntry.js` and
-`http://localhost:3001/mf-manifest.json`.
+Open `http://localhost:3000/catalog` or `http://localhost:3000/developer`: the shell reads
+`infra/registry.json` at runtime and loads the page from the remote. Each remote also runs on
+its own and serves its Module Federation entry points, e.g.
+`http://localhost:3001/mf-manifest.json` and `http://localhost:3002/mf-manifest.json`.
 
 ## How remotes are loaded
 
@@ -32,8 +32,11 @@ its Module Federation entry points: `http://localhost:3001/remoteEntry.js` and
 - `packages/mf-shared` is the one list of shared singletons (react, react-dom, i18next,
   react-i18next) for both Webpack and Vite. Apps pin exact versions; the federation contract
   only requires the same major (`requiredVersion: ^<major>.0.0`).
-- The catalog adds its own i18n namespace to the shell's shared i18next instance, so the
+- Each remote adds its own i18n namespace to the shell's shared i18next instance, so the
   shell's language switch covers it.
+- The developer portal keeps its state in its own Redux store. Redux Toolkit and react-redux
+  are not shared: the store and its `Provider` stay inside the exposed component, so the shell
+  renders a plain React component and knows nothing about Redux.
 
 ## When a remote fails
 
