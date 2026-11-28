@@ -6,7 +6,8 @@
   "nav": {
     "label": "Main",
     "home": "Home",
-    "catalog": "Catalog"
+    "catalog": "Catalog",
+    "developer": "Developers"
   },
   "language": {
     "label": "Interface language",

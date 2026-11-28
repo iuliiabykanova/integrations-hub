@@ -20,6 +20,8 @@ export const router = createBrowserRouter([
       // first visited; registry.json says where it currently lives. If it fails, only this
       // route shows a fallback.
       { path: 'catalog', ...remoteRoute('catalog/CatalogPage') },
+      // A Webpack remote with its own Redux store; to the shell it is just another page.
+      { path: 'developer', ...remoteRoute('developerPortal/DeveloperPortalPage') },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

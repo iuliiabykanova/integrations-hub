@@ -7,6 +7,7 @@ import styles from './index.module.css';
 const navItems = [
   { to: '/', labelKey: 'nav.home', end: true },
   { to: '/catalog', labelKey: 'nav.catalog', end: false },
+  { to: '/developer', labelKey: 'nav.developer', end: false },
 ] as const;
 
 export function AppLayout() {
