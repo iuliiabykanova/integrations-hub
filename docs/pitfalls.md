@@ -31,6 +31,7 @@ Each entry:
 | 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows   | no               |
 | 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`       | fixed in 2.9.3   |
 | 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation  | no               |
+| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected | no               |
 
 ## Routing
 
@@ -66,6 +67,27 @@ Each entry:
   client data in data mode.
 
 ## Module Federation
+
+### 18. HMR crashes on a Webpack remote's own page: two runtimes, one hot-update callback
+
+- **Symptom**: in `pnpm --filter @integrations-hub/developer-portal dev`, editing any file on
+  http://localhost:3002 threw `TypeError: Cannot set properties of undefined (setting
+'…index.module.css')` at `self.webpackHotUpdate_integrations_hub_developer_portal`
+  (`remoteEntry.js`), plus `[webpack-dev-server] Update check failed: ChunkLoadError` from
+  `main.js`. The change never applied.
+- **Cause**: `HtmlWebpackPlugin` injects every entry, and `ModuleFederationPlugin` adds the
+  container (`remoteEntry.js`) as an entry next to `main`. The page then runs two webpack
+  runtimes with the same `output.uniqueName`. Each one sets `self[hotUpdateGlobal]` to its own
+  function writing into its own `currentUpdate` (webpack 5.111.1,
+  `lib/web/JsonpChunkLoadingRuntimeModule.js`, lines 397–406), so the last one loaded wins.
+  `main.js` requests the update, and `remoteEntry.js` receives it with no update in progress
+  (`currentUpdate` is `undefined`).
+- **Fix**: `chunks: ['main']` in the portal's `HtmlWebpackPlugin` (`apps/developer-portal/webpack.config.mjs`).
+  The standalone page does not need the container: `bootstrap.tsx` imports the exposed module
+  directly. The build still emits `remoteEntry.js` and `mf-manifest.json` for hosts. Checked over
+  CDP: a CSS edit applies in place, without a reload or errors. The shell is not affected: its
+  page has only `main.js`. HMR of the remote on the shell's page is unverified (PR 2).
+- **Upstream**: no (two runtimes with one `uniqueName` on a page are a setup mistake).
 
 ### 16. Security alerts for `undici` come from MF even with `dts: false`
 
