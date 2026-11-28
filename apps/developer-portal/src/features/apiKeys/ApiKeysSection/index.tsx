@@ -5,6 +5,7 @@ import { DEVELOPER_PORTAL_NS } from '../../../i18n/namespace';
 import { useFormat } from '../../../i18n/useFormat';
 import { useAppDispatch, useAppSelector } from '../../../store/hooks';
 import { createApiKey, keyRevoked, selectAllApiKeys } from '../apiKeysSlice';
+import { NewKeySecret } from '../NewKeySecret';
 import styles from './index.module.css';
 
 const NAME_MAX_LENGTH = 40;
@@ -56,14 +57,7 @@ export function ApiKeysSection() {
       </form>
 
       {newSecret && (
-        <div className={styles.secret} role="status">
-          <strong>{t('apiKeys.secret.title')}</strong>
-          <p className={styles.secretText}>{t('apiKeys.secret.description')}</p>
-          <code className={styles.secretValue}>{newSecret}</code>
-          <button type="button" className={styles.button} onClick={() => setNewSecret(null)}>
-            {t('apiKeys.secret.dismiss')}
-          </button>
-        </div>
+        <NewKeySecret key={newSecret} secret={newSecret} onDismiss={() => setNewSecret(null)} />
       )}
 
       {keys.length === 0 ? (

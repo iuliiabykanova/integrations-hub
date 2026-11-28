@@ -12,6 +12,9 @@
     "secret": {
       "title": "Copy your new key now",
       "description": "This is the only time the full key is shown. Store it somewhere safe.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy automatically. Select the key and copy it by hand.",
       "dismiss": "I have saved it"
     },
     "table": {
