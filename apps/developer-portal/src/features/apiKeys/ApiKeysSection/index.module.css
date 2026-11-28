@@ -1,0 +1,151 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.description {
+  margin: 0;
+  color: #57606a;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.input {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.button,
+.primaryButton,
+.dangerButton {
+  padding: 0.375rem 0.875rem;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.primaryButton {
+  border-color: #1f883d;
+  background: #1f883d;
+  color: #ffffff;
+}
+
+.primaryButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dangerButton {
+  color: #cf222e;
+}
+
+.dangerButton:hover {
+  border-color: #cf222e;
+  background: #cf222e;
+  color: #ffffff;
+}
+
+.secret {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #dafbe1;
+  border: 1px solid #4ac26b;
+  border-radius: 6px;
+}
+
+.secretText {
+  margin: 0;
+}
+
+.secretValue {
+  padding: 0.25rem 0.5rem;
+  background: #ffffff;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  word-break: break-all;
+  user-select: all;
+}
+
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid #d8dee4;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.table th {
+  color: #57606a;
+  font-weight: 600;
+}
+
+.revokedRow {
+  color: #8c959f;
+}
+
+.badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.active {
+  background: #dafbe1;
+  color: #116329;
+}
+
+.revoked {
+  background: #eaeef2;
+  color: #57606a;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

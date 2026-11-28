@@ -10,7 +10,7 @@ export const seedApiKeys: ApiKey[] = [
     name: 'Warehouse sync',
     hint: '9f3a',
     createdAt: '2026-09-14T08:30:00.000Z',
-    lastUsedAt: '2026-11-27T21:04:00.000Z',
+    lastUsedAt: '2026-11-27T14:04:00.000Z',
     status: 'active',
   },
   {
@@ -26,7 +26,7 @@ export const seedApiKeys: ApiKey[] = [
     name: 'Old price feed',
     hint: '04bd',
     createdAt: '2026-03-20T16:00:00.000Z',
-    lastUsedAt: '2026-08-31T23:59:00.000Z',
+    lastUsedAt: '2026-08-31T15:20:00.000Z',
     status: 'revoked',
   },
 ];
