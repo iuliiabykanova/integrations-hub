@@ -29,6 +29,7 @@ Each entry:
 | 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet            | no (waiting)     |
 | 14  | Tooling           | pnpm blocks `@swc/core` postinstall                               | no               |
 | 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows   | no               |
+| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`       | fixed in 2.9.3   |
 
 ## Routing
 
@@ -64,6 +65,22 @@ Each entry:
   client data in data mode.
 
 ## Module Federation
+
+### 16. Security alerts for `undici` come from MF even with `dts: false`
+
+- **Symptom**: Dependabot and `pnpm audit` report 8 advisories (4 high) for `undici` 7.29.1,
+  although nothing in the project uses it directly and type generation is off in both
+  bundler configs (`dts: false`). Patched undici 7.30.1 had been out for weeks.
+- **Cause**: `@module-federation/dts-plugin` 2.9.2 pins `"undici": "7.29.1"` exactly in its
+  `package.json`, so the lockfile cannot pick a patched 7.x. The plugin is a dependency of
+  `@module-federation/enhanced` (via itself, `manifest`, `rspack`, `cli`) and of
+  `@module-federation/vite`, so it is installed regardless of the `dts` option. undici runs in
+  Node at build/dev time only, not in the browser bundle.
+- **Fix**: MF bumped in both apps to one runtime version: `@module-federation/enhanced` 2.9.3
+  and `@module-federation/vite` 1.23.11 (runtime 2.9.3, dts-plugin 2.9.3 pins undici 7.30.1).
+  Alternative not taken: `pnpm.overrides` for `undici`, a patch on top of MF's own pin.
+  Because of the exact pin, each future undici advisory needs an MF release (or an override).
+- **Upstream**: fixed in 2.9.3.
 
 ### 3. Retrying a failed remote needs no cache busting
 
