@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@integrations-hub/mf-shared": "workspace:*",
-    "@module-federation/enhanced": "2.9.2",
+    "@module-federation/enhanced": "2.9.3",
     "@swc/core": "1.16.20",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
