@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { federation } from '@module-federation/vite';
 import { createSharedConfig } from '@integrations-hub/mf-shared';
-import pkg from './package.json';
+import pkg from './package.json' with { type: 'json' };
 
 const port = 3001;
 const origin = `http://localhost:${port}`;
