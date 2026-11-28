@@ -1,0 +1,12 @@
+/* Global styles for running the portal standalone. Inside the shell, the shell's own
+   global styles apply instead. */
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2328;
+  background: #f6f8fa;
+}
+
+body {
+  margin: 0;
+  padding: 1.5rem;
+}

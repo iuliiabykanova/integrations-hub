@@ -69,7 +69,7 @@ integrations-hub/
 ├─ apps/
 │  ├─ shell/              # host app: routing, layout, runtime remote loading   (in progress)
 │  ├─ catalog/            # Vite remote: services showcase                      (in progress)
-│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (planned)
+│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (in progress)
 │  └─ mock-api/           # Node mock backend                                   (planned)
 ├─ packages/
 │  ├─ contracts/          # shared types only                                   (planned)

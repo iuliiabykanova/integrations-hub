@@ -1,0 +1,54 @@
+{
+  "title": "Developer portal",
+  "subtitle": "API keys, request usage and quotas for your store's integrations.",
+  "apiKeys": {
+    "title": "API keys",
+    "description": "Your systems use these keys to call the Integrations Hub API. Keep them out of browser code.",
+    "form": {
+      "label": "Key name",
+      "placeholder": "e.g. Warehouse sync",
+      "submit": "Create key"
+    },
+    "secret": {
+      "title": "Copy your new key now",
+      "description": "This is the only time the full key is shown. Store it somewhere safe.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "copyFailed": "Could not copy automatically. Select the key and copy it by hand.",
+      "dismiss": "I have saved it"
+    },
+    "table": {
+      "name": "Name",
+      "key": "Key",
+      "created": "Created",
+      "lastUsed": "Last used",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "masked": "ih_live_…{{hint}}",
+    "neverUsed": "Never",
+    "status": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke key {{name}}",
+    "empty": "No keys yet."
+  },
+  "usage": {
+    "title": "Requests over the last 7 days"
+  },
+  "quota": {
+    "title": "Monthly quota",
+    "summary": "{{used}} of {{limit}} requests used",
+    "percent": "{{percent}}% used",
+    "level": {
+      "ok": "{{remaining}} requests left this month.",
+      "warning": "Over 80% of the monthly quota is used: {{remaining}} requests left.",
+      "exceeded": "The monthly quota is used up. New requests are rejected until the 1st."
+    }
+  },
+  "errors": {
+    "rootNotFound": "Root element {{selector}} not found"
+  }
+}
