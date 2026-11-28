@@ -72,7 +72,14 @@ export default (_env, argv) => {
       ],
     },
     plugins: [
-      new HtmlWebpackPlugin({ template: './public/index.html' }),
+      new HtmlWebpackPlugin({
+        template: './public/index.html',
+        // Only the app entry. remoteEntry.js is for hosts: on this page it would be a second
+        // webpack runtime with the same uniqueName, and the last one loaded takes over the
+        // global HMR callback, so hot updates crash (docs/pitfalls.md #18). The standalone
+        // page does not need the container: bootstrap imports the exposed module directly.
+        chunks: ['main'],
+      }),
       new ModuleFederationPlugin({
         // A container name is a JS identifier on the page, so no dashes.
         name: 'developerPortal',
