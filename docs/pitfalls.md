@@ -12,26 +12,27 @@ Each entry:
 - **Upstream**: `report candidate` (worth an issue or PR; search for duplicates first),
   `reported: <link>`, `fixed in <version>`, or `no` (works as designed or our mistake)
 
-| #   | Area              | Pitfall                                                           | Upstream         |
-| --- | ----------------- | ----------------------------------------------------------------- | ---------------- |
-| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary     | report candidate |
-| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader            | report candidate |
-| 3   | Module Federation | Retrying a failed remote needs no cache busting                   | no               |
-| 4   | Module Federation | A load timeout does not cancel the download                       | no               |
-| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x          | report candidate |
-| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                | no               |
-| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev     | report candidate |
-| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached             | unverified       |
-| 9   | i18n              | Remote's default namespace: types said one thing, runtime another | no               |
-| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`            | no               |
-| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers       | no               |
-| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`    | no               |
-| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet            | no (waiting)     |
-| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                               | no               |
-| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows   | no               |
-| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`       | fixed in 2.9.3   |
-| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation  | no               |
-| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected | no               |
+| #   | Area              | Pitfall                                                            | Upstream         |
+| --- | ----------------- | ------------------------------------------------------------------ | ---------------- |
+| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary      | report candidate |
+| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader             | report candidate |
+| 3   | Module Federation | Retrying a failed remote needs no cache busting                    | no               |
+| 4   | Module Federation | A load timeout does not cancel the download                        | no               |
+| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x           | report candidate |
+| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                 | no               |
+| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev      | report candidate |
+| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached              | unverified       |
+| 9   | i18n              | Remote's default namespace: types said one thing, runtime another  | no               |
+| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`             | no               |
+| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers        | no               |
+| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`     | no               |
+| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet             | no (waiting)     |
+| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                                | no               |
+| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows    | no               |
+| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`        | fixed in 2.9.3   |
+| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation   | no               |
+| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected  | no               |
+| 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not | no               |
 
 ## Routing
 
@@ -68,6 +69,24 @@ Each entry:
 
 ## Module Federation
 
+### 19. A Webpack remote's dev server needs a CORS header, a Vite one does not
+
+- **Symptom**: with `headers` removed from the portal's `devServer`, http://localhost:3000/developer
+  showed "This section is temporarily unavailable", and the console had
+  `[ Federation Runtime ]: Failed to get manifest. #RUNTIME-003`. The catalog (Vite) on :3001
+  loaded fine with no such setting.
+- **Cause**: the MF runtime fetches `mf-manifest.json` with `fetch()` from the shell's origin
+  (:3000), so the response must allow it. webpack-dev-server 6.1.0 sends no
+  `Access-Control-Allow-Origin` by default (checked with `curl -H 'Origin: http://localhost:3000'`).
+  The catalog's Vite 8.3.5 dev server answers `Access-Control-Allow-Origin: *` to any origin,
+  `https://example.com` included (checked with curl); whether that is Vite's own default or
+  set by `@module-federation/vite` is unverified. Whether the portal's script chunks would
+  load without the header is unverified too: the manifest request fails first.
+- **Fix**: `devServer.headers: { 'Access-Control-Allow-Origin': '*' }` in
+  `apps/developer-portal/webpack.config.mjs`. In production the same header belongs on the
+  remote's static server (nginx, planned in `infra/`).
+- **Upstream**: no (secure default).
+
 ### 18. HMR crashes on a Webpack remote's own page: two runtimes, one hot-update callback
 
 - **Symptom**: in `pnpm --filter @integrations-hub/developer-portal dev`, editing any file on
@@ -86,7 +105,9 @@ Each entry:
   The standalone page does not need the container: `bootstrap.tsx` imports the exposed module
   directly. The build still emits `remoteEntry.js` and `mf-manifest.json` for hosts. Checked over
   CDP: a CSS edit applies in place, without a reload or errors. The shell is not affected: its
-  page has only `main.js`. HMR of the remote on the shell's page is unverified (PR 2).
+  page has only `main.js` (no `exposes`, so no container is emitted). On the shell's page
+  (http://localhost:3000/developer) only the portal's `remoteEntry.js` runtime exists, and a
+  portal CSS edit applies in place there too (checked over CDP).
 - **Upstream**: no (two runtimes with one `uniqueName` on a page are a setup mistake).
 
 ### 16. Security alerts for `undici` come from MF even with `dts: false`
