@@ -1,9 +1,17 @@
 {
   "title": "Service catalog",
   "errors": {
-    "rootNotFound": "Root element {{selector}} not found"
+    "rootNotFound": "Root element {{selector}} not found",
+    "servicesRequest": "Services request failed (HTTP {{status}})",
+    "servicesInvalid": "The services response has an invalid format"
   },
   "subtitle": "Pick the services to connect to your marketplace store.",
+  "status": {
+    "loading": "Loading services…",
+    "error": "Could not load the services. Check your connection and try again.",
+    "retry": "Try again",
+    "empty": "No services in this category yet."
+  },
   "filter": {
     "label": "Filter by category",
     "all": "All"

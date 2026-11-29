@@ -6,6 +6,9 @@ import pkg from './package.json' with { type: 'json' };
 
 const port = 3001;
 const origin = `http://localhost:${port}`;
+// Standalone runs call /api on this origin, as they do on the shell's page (where the shell's
+// dev server proxies it). Either way the request ends up at apps/mock-api.
+const apiProxy = { '/api': 'http://127.0.0.1:3003' };
 
 export default defineConfig({
   plugins: [
@@ -26,8 +29,8 @@ export default defineConfig({
   ],
   // Absolute origin, so asset URLs keep pointing at the catalog when its code runs on the
   // shell's page (localhost:3000).
-  server: { port, strictPort: true, origin },
-  preview: { port, strictPort: true },
+  server: { port, strictPort: true, origin, proxy: apiProxy },
+  preview: { port, strictPort: true, proxy: apiProxy },
   base: `${origin}/`,
   build: { target: 'es2022' },
 });

@@ -94,6 +94,10 @@ export default (_env, argv) => {
       port: 3000,
       // Serve index.html for unknown paths so client-side routes survive a page reload.
       historyApiFallback: true,
+      // Same-origin API: the browser calls /api/* and the dev server forwards it to
+      // apps/mock-api. Remotes rendered on this page call /api on this origin too, so they need
+      // no API URL and no CORS. In production nginx does the same.
+      proxy: [{ context: ['/api'], target: 'http://127.0.0.1:3003' }],
       // The runtime remote registry. Read on every request, so editing infra/registry.json
       // (e.g. pointing a remote at another version) takes effect on the next page load,
       // without rebuilding or restarting the shell. In production nginx serves this file.

@@ -1,8 +1,10 @@
+import type { ServiceCategory } from '@integrations-hub/contracts';
 import cn from 'classnames';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ServiceCard } from '../../components/ServiceCard';
-import { serviceCategories, services, type ServiceCategory } from '../../data/services';
+import { serviceCategories } from '../../data/services';
+import { useServices } from '../../hooks/useServices';
 import { CATALOG_NS } from '../../i18n/namespace';
 // Exposed module: register the catalog texts in whichever i18next instance is running.
 import '../../i18n/resources';
@@ -16,9 +18,44 @@ const filters: readonly Filter[] = [ALL_CATEGORIES, ...serviceCategories];
 export default function CatalogPage() {
   const { t } = useTranslation(CATALOG_NS);
   const [filter, setFilter] = useState<Filter>(ALL_CATEGORIES);
+  const { state, retry } = useServices();
 
-  const visible =
-    filter === ALL_CATEGORIES ? services : services.filter((s) => s.category === filter);
+  const renderServices = () => {
+    switch (state.status) {
+      case 'loading':
+        return (
+          <p className={styles.status} role="status">
+            {t('status.loading')}
+          </p>
+        );
+      case 'error':
+        // Only the list failed: the page, its filters and the shell around it keep working.
+        return (
+          <div className={styles.error} role="alert">
+            <p className={styles.status}>{t('status.error')}</p>
+            <button type="button" className={styles.chip} onClick={retry}>
+              {t('status.retry')}
+            </button>
+          </div>
+        );
+      case 'success': {
+        const visible =
+          filter === ALL_CATEGORIES
+            ? state.services
+            : state.services.filter((s) => s.category === filter);
+        if (visible.length === 0) {
+          return <p className={styles.status}>{t('status.empty')}</p>;
+        }
+        return (
+          <div className={styles.grid}>
+            {visible.map((service) => (
+              <ServiceCard key={service.id} service={service} />
+            ))}
+          </div>
+        );
+      }
+    }
+  };
 
   return (
     <section className={styles.page}>
@@ -42,11 +79,7 @@ export default function CatalogPage() {
         })}
       </div>
 
-      <div className={styles.grid}>
-        {visible.map((service) => (
-          <ServiceCard key={service.id} service={service} />
-        ))}
-      </div>
+      {renderServices()}
     </section>
   );
 }
