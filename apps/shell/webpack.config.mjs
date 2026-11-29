@@ -22,7 +22,9 @@ export default (_env, argv) => {
       // served with a short cache like remoteEntry.js. All real code lives in async chunks,
       // which keep content hashes for long-term caching.
       filename: '[name].js',
-      chunkFilename: isProduction ? '[name].[contenthash].js' : '[name].js',
+      // Hashed chunks in their own folder: one path rule caches them for good (nginx regex,
+      // Workers _headers `/chunks/*`).
+      chunkFilename: isProduction ? 'chunks/[name].[contenthash].js' : '[name].js',
       publicPath: '/',
       clean: true,
     },
