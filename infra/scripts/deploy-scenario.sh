@@ -13,6 +13,10 @@ fail() {
   exit 1
 }
 expect_live() { node infra/scripts/expect-live.mjs "$@"; }
+# What the browser actually loads and renders (e2e/tests/live-version.spec.ts).
+expect_in_browser() {
+  EXPECT_CATALOG_VERSION="$1" E2E_BASE_URL=http://localhost:8080 pnpm e2e live-version
+}
 
 web_before=$(compose ps -q web)
 
@@ -23,10 +27,12 @@ expect_live catalog=1.0.0 developerPortal=1.0.0
 step 'Deploy: catalog 1.1.0 goes live, the portal stays'
 compose run --rm registry set catalog=1.1.0
 expect_live catalog=1.1.0 developerPortal=1.0.0
+expect_in_browser 1.1.0
 
 step 'Roll back: catalog 1.0.0 again'
 compose run --rm registry set catalog=1.0.0
 expect_live catalog=1.0.0 developerPortal=1.0.0
+expect_in_browser 1.0.0
 status=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/remotes/catalog/1.1.0/mf-manifest.json)
 [ "$status" = 200 ] || fail "catalog 1.1.0 should stay published after the rollback, got $status"
 

@@ -18,16 +18,23 @@ env:
 
 jobs:
   smoke:
-    name: Build images, release remotes, smoke test, deploy and roll back
+    name: Build images, release remotes, smoke and e2e tests, deploy and roll back
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
-      # For the test scripts (fetch, same Node as the images).
+      # pnpm and Node for the test scripts and Playwright (same Node as the images).
+      - uses: pnpm/action-setup@v6
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+          cache: pnpm
+
+      # Only for Playwright: the apps are built inside the images. Browsers are not downloaded,
+      # the tests use the runner's Google Chrome (channel: 'chrome').
+      - run: pnpm install --frozen-lockfile
 
       - name: Start the shell and the API
         run: $COMPOSE up --build --wait --wait-timeout 180
@@ -43,6 +50,19 @@ jobs:
 
       - name: Smoke test
         run: node infra/scripts/smoke.mjs http://localhost:8080
+
+      - name: e2e tests (Playwright)
+        run: pnpm e2e
+        env:
+          E2E_BASE_URL: http://localhost:8080
+
+      - name: Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces
+          path: e2e/test-results/
+          if-no-files-found: ignore
 
       - name: Deploy and roll back the catalog
         run: infra/scripts/deploy-scenario.sh
