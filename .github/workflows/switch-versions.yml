@@ -1,0 +1,71 @@
+name: Switch remote versions
+
+# Deploy or roll back remotes on the demo by switching the registry
+# (Actions -> Switch remote versions -> Run workflow), e.g. "catalog=1.1.0" to deploy and
+# "catalog=1.0.0" to roll back. Only published versions are accepted. Nothing is rebuilt.
+
+on:
+  workflow_dispatch:
+    inputs:
+      versions:
+        description: Space-separated name=version pairs, e.g. catalog=1.1.0 developerPortal=1.0.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-demo
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+  # The demo's address (a repository variable, set once after the first deploy).
+  DEMO_URL: ${{ vars.DEMO_URL }}
+
+jobs:
+  switch:
+    name: Switch to ${{ inputs.versions }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Word splitting of VERSIONS is intended (one argument per pair); the scripts validate
+      # every name and version before using it.
+      - name: Switch the registry
+        run: infra/cloudflare/scripts/switch.sh $VERSIONS
+        env:
+          VERSIONS: ${{ inputs.versions }}
+
+      # KV serves a new value everywhere within about a minute: wait for it over HTTP, then
+      # check in a real browser which catalog version runs.
+      - name: Check the live versions
+        if: env.DEMO_URL != ''
+        run: |
+          for attempt in $(seq 1 24); do
+            if BASE_URL="$DEMO_URL" node infra/scripts/expect-live.mjs $VERSIONS; then break; fi
+            if [ "$attempt" = 24 ]; then exit 1; fi
+            sleep 5
+          done
+          catalog=$(printf '%s\n' $VERSIONS | sed -n 's/^catalog=//p')
+          if [ -n "$catalog" ]; then
+            EXPECT_CATALOG_VERSION="$catalog" E2E_BASE_URL="$DEMO_URL" pnpm e2e live-version
+          fi
+        env:
+          VERSIONS: ${{ inputs.versions }}
+
+      - name: No DEMO_URL variable
+        if: env.DEMO_URL == ''
+        run: echo "::notice::Set the repository variable DEMO_URL to check the switch over HTTP"

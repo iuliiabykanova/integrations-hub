@@ -1,0 +1,85 @@
+name: Deploy demo
+
+# The public demo on Cloudflare Workers (docs/adr/0002-public-demo-on-cloudflare.md).
+# Runs for a commit on main once the Docker workflow (build, smoke, e2e, deploy scenario)
+# passed for it, or by hand. Deploys the shell; remotes are released separately
+# (release-remote.yml, switch-versions.yml), except on the very first deploy.
+
+on:
+  workflow_run:
+    workflows: [Docker]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One writer to the demo's KV at a time (shared with the release workflows).
+concurrency:
+  group: cloudflare-demo
+  cancel-in-progress: false
+
+env:
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    name: Deploy the shell and check the demo
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The commit the Docker workflow tested, not whatever main points to by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the shell
+        run: |
+          pnpm --filter @integrations-hub/shell build
+          rm -rf infra/cloudflare/public
+          cp -R apps/shell/dist infra/cloudflare/public
+          cp infra/cloudflare/assets/_headers infra/cloudflare/public/_headers
+
+      - name: Deploy the Worker
+        id: deploy
+        run: |
+          . infra/cloudflare/scripts/lib.sh
+          (cd "$CF_DIR" && $WRANGLER deploy) | tee deploy.log
+          url=$(grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          if [ -z "$url" ]; then fail 'no workers.dev URL in the deploy output'; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Demo: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: First release of the remotes (only if none is live yet)
+        run: infra/cloudflare/scripts/bootstrap.sh
+
+      - name: Smoke test
+        run: node infra/scripts/smoke.mjs "$DEMO_URL"
+        env:
+          DEMO_URL: ${{ steps.deploy.outputs.url }}
+          SMOKE_TARGET: workers
+
+      - name: e2e tests (Playwright)
+        run: pnpm e2e
+        env:
+          E2E_BASE_URL: ${{ steps.deploy.outputs.url }}
+
+      - name: Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-traces-demo
+          path: e2e/test-results/
+          if-no-files-found: ignore

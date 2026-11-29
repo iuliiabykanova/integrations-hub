@@ -1,12 +1,24 @@
-// Smoke test of a running production setup (infra/compose.yaml):
+// Smoke test of a running production setup:
 //   node infra/scripts/smoke.mjs [base URL, default http://localhost:8080]
+// SMOKE_TARGET=nginx (default: infra/compose.yaml) or workers (the Cloudflare demo,
+// infra/cloudflare), for the two places where they differ on purpose, see `revalidated` and
+// the missing-chunk check.
 // Checks routing, cache headers and the API proxy over plain HTTP. In GitHub Actions every
 // failed check is also printed as an ::error:: annotation. Exits with 1 if any check fails.
 
 const base = (process.argv[2] ?? 'http://localhost:8080').replace(/\/$/, '');
 const inActions = process.env.GITHUB_ACTIONS === 'true';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
+const target = process.env.SMOKE_TARGET ?? 'nginx';
 let failures = 0;
+
+/**
+ * The browser must revalidate the shell's entry points on every load. nginx says `no-cache`;
+ * Workers static assets send their default `public, max-age=0, must-revalidate`. Same effect.
+ */
+const revalidated = (cacheControl) =>
+  cacheControl === 'no-cache' ||
+  (target === 'workers' && /max-age=0/.test(cacheControl) && /must-revalidate/.test(cacheControl));
 
 function check(name, ok, detail = '') {
   if (ok) {
@@ -37,7 +49,7 @@ for (const path of ['/', '/catalog', '/developer']) {
   );
   check(
     `${path} is revalidated`,
-    header(r, 'cache-control') === 'no-cache',
+    revalidated(header(r, 'cache-control')),
     header(r, 'cache-control'),
   );
 }
@@ -47,7 +59,7 @@ check('security headers are sent', header(index, 'x-content-type-options') === '
 const main = await get('/main.js');
 check(
   '/main.js (stable name) is revalidated',
-  main.status === 200 && header(main, 'cache-control') === 'no-cache',
+  main.status === 200 && revalidated(header(main, 'cache-control')),
   `${main.status} ${header(main, 'cache-control')}`,
 );
 
@@ -120,8 +132,12 @@ check(
   missingRemote.status === 404 && !missingRemote.body.includes('id="root"'),
   `${missingRemote.status}`,
 );
-const missingFile = await get('/no-such-chunk.0123456789abcdef0123.js');
-check('a missing shell chunk is a 404', missingFile.status === 404, `${missingFile.status}`);
+// Workers' single-page-application mode answers every unknown static path with index.html;
+// remote files above are served by the Worker and still get real 404s.
+if (target !== 'workers') {
+  const missingFile = await get('/chunks/no-such-chunk.0123456789abcdef0123.js');
+  check('a missing shell chunk is a 404', missingFile.status === 404, `${missingFile.status}`);
+}
 
 // The API through the same origin.
 const health = await get('/api/health');

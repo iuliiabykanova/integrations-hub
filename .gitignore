@@ -155,3 +155,7 @@ e2e/playwright-report/
 # Claude Code (local notes)
 CLAUDE.md
 .claude/settings.local.json
+
+# Cloudflare demo: the assembled shell and wrangler state
+infra/cloudflare/public/
+infra/cloudflare/.wrangler/
