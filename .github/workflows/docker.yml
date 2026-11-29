@@ -1,0 +1,47 @@
+name: Docker
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE: docker compose -f infra/compose.yaml
+
+jobs:
+  smoke:
+    name: Build images, start compose, smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      # For the smoke test script (fetch, same Node as the images).
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Build and start
+        run: $COMPOSE up --build --wait --wait-timeout 180
+
+      - name: nginx config test
+        run: $COMPOSE exec -T web nginx -t
+
+      - name: Smoke test
+        run: node infra/scripts/smoke.mjs http://localhost:8080
+
+      - name: Container logs
+        if: failure()
+        run: $COMPOSE logs --no-color
+
+      - name: Stop
+        if: always()
+        run: $COMPOSE down
