@@ -1,0 +1,10 @@
+# Headers for the shell's static assets on Workers (the Worker sets its own for /api, /remotes
+# and /registry.json). The counterpart of infra/nginx/default.conf.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# [name].[contenthash].js (apps/shell/webpack.config.mjs): never changes, cached for a year.
+/chunks/*
+  Cache-Control: public, max-age=31536000, immutable
