@@ -1,11 +1,11 @@
 import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
-import type { Service } from '../../data/services';
+import type { CatalogService } from '../../data/services';
 import { CATALOG_NS } from '../../i18n/namespace';
 import styles from './index.module.css';
 
 interface ServiceCardProps {
-  service: Service;
+  service: CatalogService;
 }
 
 export function ServiceCard({ service }: ServiceCardProps) {
