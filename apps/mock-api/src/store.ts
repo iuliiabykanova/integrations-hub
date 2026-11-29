@@ -1,10 +1,6 @@
-import { randomBytes, randomUUID } from 'node:crypto';
 import type { ApiKey, CreateApiKeyResponse, Service, Usage } from '@integrations-hub/contracts';
+import { byNewest, generateApiKey } from './keys.ts';
 import { seedApiKeys, seedServices, seedUsage } from './seed.ts';
-
-const SECRET_PREFIX = 'ih_live_';
-const SECRET_BYTES = 16;
-const HINT_LENGTH = 4;
 
 export interface Store {
   listServices(): Service[];
@@ -28,19 +24,10 @@ export function createStore(): Store {
   return {
     listServices: () => structuredClone(services),
 
-    listApiKeys: () =>
-      structuredClone([...keys.values()]).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    listApiKeys: () => structuredClone([...keys.values()]).sort(byNewest),
 
     createApiKey(name, now = new Date()) {
-      const secret = SECRET_PREFIX + randomBytes(SECRET_BYTES).toString('hex');
-      const key: ApiKey = {
-        id: randomUUID(),
-        name,
-        hint: secret.slice(-HINT_LENGTH),
-        createdAt: now.toISOString(),
-        lastUsedAt: null,
-        status: 'active',
-      };
+      const { key, secret } = generateApiKey(name, now);
       // Only the hint is kept: the secret leaves the server once, in this response.
       keys.set(key.id, key);
       return { key: structuredClone(key), secret };
