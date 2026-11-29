@@ -104,6 +104,9 @@ export default (_env, argv) => {
       // The shell (localhost:3000) fetches mf-manifest.json with fetch(), which needs CORS.
       // Vite's dev server allows it by default; webpack-dev-server does not.
       headers: { 'Access-Control-Allow-Origin': '*' },
+      // Standalone runs call /api on this origin, as they do on the shell's page (where the
+      // shell's dev server proxies it). Either way the request ends up at apps/mock-api.
+      proxy: [{ context: ['/api'], target: 'http://127.0.0.1:3003' }],
     },
   };
 };
