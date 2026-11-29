@@ -22,6 +22,29 @@ Open `http://localhost:3000/catalog` or `http://localhost:3000/developer`: the s
 its own and serves its Module Federation entry points, e.g.
 `http://localhost:3001/mf-manifest.json` and `http://localhost:3002/mf-manifest.json`.
 
+## Production setup
+
+```sh
+docker compose -f infra/compose.yaml up --build --wait   # http://localhost:8080
+node infra/scripts/smoke.mjs                             # routing and cache headers
+```
+
+One nginx origin (`infra/nginx/default.conf`) serves everything, so nothing needs CORS and no
+bundle contains a host name:
+
+| Path                           | What                                        | Cache                   |
+| ------------------------------ | ------------------------------------------- | ----------------------- |
+| `/registry.json`               | which version of each remote is live        | `no-store`              |
+| `/remotes/<name>/<version>/**` | a remote build, never changed once deployed | 1 year, `immutable`     |
+| `/*.[contenthash].js`          | shell chunks                                | 1 year, `immutable`     |
+| `/`, `/main.js`, routes        | the shell's entry points                    | `no-cache` (revalidate) |
+| `/api/*`                       | proxied to the mock API container           | —                       |
+
+The version is part of every remote path, so even a remote's `mf-manifest.json` and
+`remoteEntry.js` are cached for good. The registry is the only file a deploy or a rollback
+changes. Versions are build args: `CATALOG_VERSION=1.2.0 PORTAL_VERSION=0.4.1 docker compose …`.
+CI builds the images and runs the smoke test on every pull request (`.github/workflows/docker.yml`).
+
 ## How remotes are loaded
 
 - The shell is built without knowing its remotes. `infra/registry.json` maps each remote to
