@@ -33,6 +33,7 @@ Each entry:
 | 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation   | no               |
 | 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected  | no               |
 | 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not | no               |
+| 20  | Mock API          | Fastify coerces body types and drops unknown fields by default     | no               |
 
 ## Routing
 
@@ -216,6 +217,24 @@ Each entry:
   is not a valid computed key.
 - **Fix**: argument form, `cn(styles.a, isActive && styles.b)`.
 - **Upstream**: no.
+
+## Mock API
+
+### 20. Fastify coerces body types and drops unknown fields by default
+
+- **Symptom**: with a body schema `{ name: { type: 'string' } }` and
+  `additionalProperties: false`, `POST { "name": 123, "extra": 1 }` was accepted with 200, and the
+  handler got `{ "name": "123" }`. A mock that accepts what the real API would reject hides
+  client bugs.
+- **Cause**: Fastify 5.12.8 compiles schemas with `@fastify/ajv-compiler` 4.0.8, whose defaults
+  (`lib/default-ajv-options.js`) are `coerceTypes: 'array'` and `removeAdditional: true`: the
+  number becomes a string, and the extra field is removed instead of failing
+  `additionalProperties: false`.
+- **Fix**: `ajv.customOptions: { coerceTypes: false, removeAdditional: false }` in
+  `buildApp()` (`apps/mock-api/src/app.ts`); the same request now gets 400 `validation`. Covered
+  by `app.test.ts` ("a number instead of a string", "an unknown field"). Coercion is handy for
+  querystrings (`?limit=10`); routes that need it should then declare numeric params explicitly.
+- **Upstream**: no (documented default).
 
 ## Tooling
 

@@ -10,7 +10,7 @@
     "pnpm": ">=9"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @integrations-hub/shell --filter @integrations-hub/catalog --filter @integrations-hub/developer-portal dev",
+    "dev": "pnpm --parallel --filter @integrations-hub/shell --filter @integrations-hub/catalog --filter @integrations-hub/developer-portal --filter @integrations-hub/mock-api dev",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

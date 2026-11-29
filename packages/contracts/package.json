@@ -1,0 +1,15 @@
+{
+  "name": "@integrations-hub/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Types shared by the mock API and the apps that call it. No runtime code",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

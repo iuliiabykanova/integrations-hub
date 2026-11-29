@@ -14,7 +14,7 @@ Requires Node 24 (see `.nvmrc`) and pnpm (version pinned in `package.json`).
 
 ```sh
 pnpm install
-pnpm dev     # shell :3000, catalog remote (Vite) :3001, developer portal remote (Webpack) :3002
+pnpm dev     # shell :3000, catalog (Vite) :3001, developer portal (Webpack) :3002, mock API :3003
 ```
 
 Open `http://localhost:3000/catalog` or `http://localhost:3000/developer`: the shell reads
@@ -73,9 +73,9 @@ integrations-hub/
 │  ├─ shell/              # host app: routing, layout, runtime remote loading   (in progress)
 │  ├─ catalog/            # Vite remote: services showcase                      (in progress)
 │  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (in progress)
-│  └─ mock-api/           # Node mock backend                                   (planned)
+│  └─ mock-api/           # Fastify mock backend, in-memory data                (in progress)
 ├─ packages/
-│  ├─ contracts/          # shared types only                                   (planned)
+│  ├─ contracts/          # API types only, no runtime code                     (in progress)
 │  ├─ event-bus/          # typed cross-remote events                           (planned)
 │  └─ mf-shared/          # single source of truth for shared deps
 ├─ infra/                 # registry.json; nginx, Docker                        (in progress)

@@ -1,0 +1,21 @@
+{
+  "name": "@integrations-hub/mock-api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Fastify mock backend with in-memory data",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.ts",
+    "start": "node src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "5.12.8"
+  },
+  "devDependencies": {
+    "@integrations-hub/contracts": "workspace:*",
+    "@types/node": "24.19.2",
+    "vitest": "5.1.0"
+  }
+}
