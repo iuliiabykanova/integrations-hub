@@ -1,6 +1,13 @@
-# The production setup on one machine:
-#   docker compose -f infra/compose.yaml up --build --wait
-# then open http://localhost:8080. Only nginx is published; the API is reachable through it.
+# The production setup on one machine (docs/adr/0001-versioned-remote-releases.md).
+#
+# Start the shell and the API:
+#   docker compose -f infra/compose.yaml up --build --wait            # http://localhost:8080
+# Publish a remote version (it is not live yet):
+#   CATALOG_VERSION=1.1.0 docker compose -f infra/compose.yaml run --rm --build release-catalog
+#   PORTAL_VERSION=1.0.0 docker compose -f infra/compose.yaml run --rm --build release-portal
+# Make versions live (a deploy) or switch back (a rollback); no restart:
+#   docker compose -f infra/compose.yaml run --rm registry set catalog=1.1.0 developerPortal=1.0.0
+#   docker compose -f infra/compose.yaml run --rm registry show
 
 name: integrations-hub
 
@@ -10,16 +17,16 @@ services:
       context: ..
       dockerfile: infra/Dockerfile
       target: web
-      args:
-        CATALOG_VERSION: ${CATALOG_VERSION:-local}
-        PORTAL_VERSION: ${PORTAL_VERSION:-local}
     ports:
       - '8080:8080'
+    volumes:
+      - remotes:/srv/remotes:ro
+      - registry:/srv/registry:ro
     depends_on:
       api:
         condition: service_healthy
     healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/registry.json']
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -34,3 +41,46 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # One-off jobs (profile "tools": `up` does not start them, `run` does).
+  release-catalog:
+    profiles: [tools]
+    # One image per version, so several versions can be built and kept side by side.
+    image: integrations-hub-release-catalog:${CATALOG_VERSION:-unset}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: release-catalog
+      args:
+        CATALOG_VERSION: ${CATALOG_VERSION:-}
+    volumes:
+      - remotes:/srv/remotes
+
+  release-portal:
+    profiles: [tools]
+    image: integrations-hub-release-portal:${PORTAL_VERSION:-unset}
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: release-portal
+      args:
+        PORTAL_VERSION: ${PORTAL_VERSION:-}
+    volumes:
+      - remotes:/srv/remotes
+
+  registry:
+    profiles: [tools]
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: registry
+    volumes:
+      # Read-only: it only checks that a version is published before making it live.
+      - remotes:/srv/remotes:ro
+      - registry:/srv/registry
+
+volumes:
+  # Every published remote version. Persists across deploys, like a CDN bucket.
+  remotes:
+  # registry.json: which version of each remote is live.
+  registry:
