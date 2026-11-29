@@ -27,10 +27,12 @@ export default defineConfig({
       dts: false,
     }),
   ],
-  // Absolute origin, so asset URLs keep pointing at the catalog when its code runs on the
-  // shell's page (localhost:3000).
+  // Where the build is served from. Absolute, so asset URLs keep pointing at the catalog when
+  // its code runs on the shell's page: in dev the catalog's own origin (localhost:3001), in
+  // production a versioned folder on the shell's origin, e.g. /remotes/catalog/1.2.0/
+  // (CATALOG_BASE, set by infra/Dockerfile).
   server: { port, strictPort: true, origin, proxy: apiProxy },
   preview: { port, strictPort: true, proxy: apiProxy },
-  base: `${origin}/`,
+  base: process.env.CATALOG_BASE ?? `${origin}/`,
   build: { target: 'es2022' },
 });
