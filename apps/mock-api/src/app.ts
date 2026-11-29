@@ -16,6 +16,8 @@ export interface AppOptions {
   logger?: FastifyServerOptions['logger'];
   /** Artificial latency for every request, to see loading states in the UI. */
   delayMs?: number;
+  /** The git commit this server was built from, reported by /api/health (null if unknown). */
+  commit?: string;
 }
 
 const KEY_NAME_MAX_LENGTH = 40;
@@ -37,7 +39,7 @@ const apiError = (code: ApiErrorCode, message: string): ApiError => ({ error: { 
  * The mock API as a Fastify instance, not yet listening: server.ts starts it, tests call
  * `app.inject()` without opening a port. Every instance has its own in-memory store.
  */
-export function buildApp({ logger = false, delayMs = 0 }: AppOptions = {}) {
+export function buildApp({ logger = false, delayMs = 0, commit }: AppOptions = {}) {
   const app = Fastify({
     logger,
     ajv: {
@@ -70,7 +72,8 @@ export function buildApp({ logger = false, delayMs = 0 }: AppOptions = {}) {
     reply.code(404).send(apiError('not_found', `Route ${request.method} ${request.url} not found`)),
   );
 
-  app.get('/api/health', async () => ({ status: 'ok' }));
+  // The commit lets a deploy pipeline wait until the new build is the one answering.
+  app.get('/api/health', async () => ({ status: 'ok', commit: commit ?? null }));
 
   app.get<{ Reply: Service[] }>('/api/services', async () => store.listServices());
 
