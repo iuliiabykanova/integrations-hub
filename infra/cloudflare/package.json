@@ -1,0 +1,16 @@
+{
+  "name": "@integrations-hub/cloudflare",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Public demo on Cloudflare: Pages Functions for remotes, the registry and the demo API",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261114.1",
+    "@integrations-hub/contracts": "workspace:*",
+    "vitest": "5.1.0"
+  }
+}

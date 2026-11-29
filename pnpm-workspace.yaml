@@ -2,6 +2,7 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'e2e'
+  - 'infra/cloudflare'
 allowBuilds:
   '@swc/core': false
 saveExact: true
