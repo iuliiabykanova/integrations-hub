@@ -122,4 +122,17 @@ describe('errors and isolation', () => {
     expect(keys.map((k) => k.name)).not.toContain('Only here');
     await other.close();
   });
+
+  // Revoking changes a key in place. If the store held the seed objects themselves (no copy in
+  // createStore), the change would leak into the shared seed and into every later instance.
+  it('does not let a revoke leak into the seed or into later instances', async () => {
+    await app.inject({ method: 'POST', url: '/api/keys/key-crm/revoke' });
+    const later = buildApp();
+
+    const keys = (await later.inject({ method: 'GET', url: '/api/keys' })).json<ApiKey[]>();
+
+    expect(keys.find((k) => k.id === 'key-crm')?.status).toBe('active');
+    expect(seedApiKeys.find((k) => k.id === 'key-crm')?.status).toBe('active');
+    await later.close();
+  });
 });
