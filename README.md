@@ -40,7 +40,9 @@ its own and serves its Module Federation entry points, e.g.
   shell's language switch covers it.
 - The developer portal keeps its state in its own Redux store. Redux Toolkit and react-redux
   are not shared: the store and its `Provider` stay inside the exposed component, so the shell
-  renders a plain React component and knows nothing about Redux.
+  renders a plain React component and knows nothing about Redux. Keys and usage are RTK Query
+  cache entries; revoking a key is optimistic. Creating one is a plain thunk instead of a
+  mutation, so the one-time secret never enters the store or an action.
 
 ## When a remote fails
 
