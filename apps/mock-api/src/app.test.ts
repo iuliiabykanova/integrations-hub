@@ -16,6 +16,23 @@ afterEach(async () => {
 const createKey = (payload: Record<string, unknown>) =>
   app.inject({ method: 'POST', url: '/api/keys', payload });
 
+describe('GET /api/health', () => {
+  it('reports the commit it was built from', async () => {
+    const built = buildApp({ commit: 'abc123' });
+
+    const response = await built.inject({ method: 'GET', url: '/api/health' });
+
+    expect(response.json()).toEqual({ status: 'ok', commit: 'abc123' });
+    await built.close();
+  });
+
+  it('reports a null commit when it is unknown', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/health' });
+
+    expect(response.json()).toEqual({ status: 'ok', commit: null });
+  });
+});
+
 describe('GET /api/services', () => {
   it('lists the catalog', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/services' });

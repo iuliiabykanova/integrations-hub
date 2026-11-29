@@ -10,7 +10,10 @@ const port = Number(process.env.PORT ?? 3003);
 const host = process.env.HOST ?? '127.0.0.1';
 const delayMs = Number(process.env.MOCK_DELAY_MS ?? 0);
 
-const app = buildApp({ logger: true, delayMs });
+// Render sets RENDER_GIT_COMMIT for services built from a repository; GIT_COMMIT for others.
+const commit = process.env.RENDER_GIT_COMMIT ?? process.env.GIT_COMMIT;
+
+const app = buildApp({ logger: true, delayMs, commit });
 
 try {
   await app.listen({ port, host });
