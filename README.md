@@ -25,9 +25,20 @@ its own and serves its Module Federation entry points, e.g.
 ## Production setup
 
 ```sh
-docker compose -f infra/compose.yaml up --build --wait   # http://localhost:8080
-node infra/scripts/smoke.mjs                             # routing and cache headers
+C="docker compose -f infra/compose.yaml"
+$C up --build --wait                                        # shell + API, http://localhost:8080
+CATALOG_VERSION=1.0.0 $C run --rm --build release-catalog   # publish a version (not live yet)
+PORTAL_VERSION=1.0.0 $C run --rm --build release-portal
+$C run --rm registry set catalog=1.0.0 developerPortal=1.0.0   # go live
+node infra/scripts/smoke.mjs                                # routing and cache headers
 ```
+
+The shell and each remote are released separately ([ADR 0001](docs/adr/0001-versioned-remote-releases.md)).
+A remote version is published once into `/remotes/<name>/<version>/` and never changes;
+`/registry.json` says which version is live. **Deploy** = publish a new version, then
+`registry set catalog=1.1.0`. **Rollback** = `registry set catalog=1.0.0`. Neither rebuilds nor
+restarts anything: the next page load picks it up. `registry set` refuses unpublished versions,
+and publishing an existing version fails.
 
 One nginx origin (`infra/nginx/default.conf`) serves everything, so nothing needs CORS and no
 bundle contains a host name:
@@ -41,9 +52,9 @@ bundle contains a host name:
 | `/api/*`                       | proxied to the mock API container           | —                       |
 
 The version is part of every remote path, so even a remote's `mf-manifest.json` and
-`remoteEntry.js` are cached for good. The registry is the only file a deploy or a rollback
-changes. Versions are build args: `CATALOG_VERSION=1.2.0 PORTAL_VERSION=0.4.1 docker compose …`.
-CI builds the images and runs the smoke test on every pull request (`.github/workflows/docker.yml`).
+`remoteEntry.js` are cached for good. CI builds the images, releases both remotes, runs the
+smoke test, then deploys and rolls back the catalog on the running setup
+(`.github/workflows/docker.yml`, `infra/scripts/deploy-scenario.sh`).
 
 ## How remotes are loaded
 
@@ -110,6 +121,6 @@ integrations-hub/
 ├─ infra/                 # registry.json; nginx, Docker                        (in progress)
 ├─ e2e/                   # Playwright scenarios                                (planned)
 └─ docs/
-   ├─ adr/                # architecture decision records                       (planned)
+   ├─ adr/                # architecture decision records                       (in progress)
    └─ pitfalls.md         # traps met along the way: cause, fix, upstream status
 ```
