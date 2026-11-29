@@ -7,5 +7,5 @@
     // Shared code is imported from apps/mock-api by its .ts path (wrangler's esbuild bundles it).
     "allowImportingTsExtensions": true
   },
-  "include": ["functions", "src"]
+  "include": ["src"]
 }

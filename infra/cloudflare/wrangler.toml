@@ -1,9 +1,18 @@
-# Cloudflare Pages project of the public demo (docs: infra/cloudflare/README.md).
-# Deployed from this folder: `wrangler pages deploy` picks up ./functions and uploads ./public
-# (the shell's build, assembled by CI).
+# The public demo: one Worker with static assets, deployed by CI with `wrangler deploy` from
+# this folder (wrangler creates the Worker on the first deploy). Workers, not Pages: Cloudflare
+# recommends Workers for new projects.
 name = "integrations-hub"
-pages_build_output_dir = "./public"
+main = "src/worker.ts"
 compatibility_date = "2026-11-01"
+
+[assets]
+# The shell's build, assembled by CI.
+directory = "./public"
+# Client-side routes (/catalog, /developer) get the shell's index.html.
+not_found_handling = "single-page-application"
+# Only these paths run the Worker (src/worker.ts); everything else is served as a static asset
+# without invoking it. Needs wrangler 4.20 or later.
+run_worker_first = ["/api/*", "/remotes/*", "/registry.json"]
 
 # Remote versions (remotes/<name>/<version>/<file>), registry.json and the demo API's keys.
 # The id is not a secret: access needs an API token.

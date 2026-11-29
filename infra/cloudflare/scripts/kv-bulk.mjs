@@ -1,5 +1,5 @@
 // Turn a folder into a Workers KV bulk upload: one entry per file, base64 value, content type in
-// the metadata (served by functions/remotes). Used by CI to publish a remote version:
+// the metadata (served by the Worker, src/releases.ts). Used by CI to publish a remote version:
 //   node infra/cloudflare/scripts/kv-bulk.mjs <dir> <key prefix> > bulk.json
 //   wrangler kv bulk put bulk.json --binding RELEASES
 // e.g. prefix remotes/catalog/1.1.0 -> keys remotes/catalog/1.1.0/remoteEntry.js, ...

@@ -1,7 +1,8 @@
 import { IMMUTABLE, SECURITY_HEADERS, json, notFound } from './http.ts';
 
-// Remote versions and the registry, served from Workers KV: the Cloudflare counterpart of the
-// "remotes" and "registry" volumes behind nginx (docs/adr/0001-versioned-remote-releases.md).
+// Remote versions and the registry, served by the Worker from Workers KV: the Cloudflare
+// counterpart of the "remotes" and "registry" volumes behind nginx
+// (docs/adr/0001-versioned-remote-releases.md).
 //   remotes/<name>/<version>/<file>   one KV entry per file, content type in its metadata
 //   registry.json                     which version of each remote is live
 

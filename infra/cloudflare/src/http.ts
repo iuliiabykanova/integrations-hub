@@ -1,7 +1,7 @@
 import type { ApiError, ApiErrorCode } from '@integrations-hub/contracts';
 
-// Headers that nginx adds in the Docker setup (infra/nginx/headers.conf). Pages' _headers file
-// does not apply to Functions, so every Function response sets them itself.
+// Headers that nginx adds in the Docker setup (infra/nginx/headers.conf). The static assets'
+// _headers file does not apply to Worker responses, so the Worker sets them itself.
 export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',

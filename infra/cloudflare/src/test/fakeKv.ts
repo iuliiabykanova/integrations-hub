@@ -1,4 +1,4 @@
-// An in-memory stand-in for the parts of KVNamespace the Functions use, for tests.
+// An in-memory stand-in for the parts of KVNamespace the Worker uses, for tests.
 
 interface Entry {
   value: string;

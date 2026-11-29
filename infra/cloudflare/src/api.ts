@@ -3,8 +3,8 @@ import { KEY_NAME_MAX_LENGTH, byNewest, generateApiKey } from '../../../apps/moc
 import { seedApiKeys, seedServices, seedUsage } from '../../../apps/mock-api/src/seed.ts';
 import { apiError, json } from './http.ts';
 
-// The demo's mock API: the same routes and contract as apps/mock-api (Fastify), for Pages
-// Functions, where Fastify does not run. Services and usage are the same seed data; API keys
+// The demo's mock API: the same routes and contract as apps/mock-api (Fastify), for Cloudflare
+// Workers, where Fastify does not run. Services and usage are the same seed data; API keys
 // live in KV so that they survive between requests (a Worker keeps no memory between them).
 //
 // KV is eventually consistent: a write is visible at once where it was made and within about
