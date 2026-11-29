@@ -148,6 +148,10 @@ vite.config.ts.timestamp-*
 # Turbo Repo
 .turbo
 
+# Playwright
+e2e/test-results/
+e2e/playwright-report/
+
 # Claude Code (local notes)
 CLAUDE.md
 .claude/settings.local.json
