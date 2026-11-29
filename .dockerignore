@@ -1,0 +1,12 @@
+# The build context is the repository root (infra/compose.yaml). Dependencies and builds are
+# made inside the image, so local ones must not be copied over them.
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.claude
+CLAUDE.md
+.env
+.env.*
+*.log
