@@ -56,6 +56,22 @@ The version is part of every remote path, so even a remote's `mf-manifest.json` 
 smoke test, then deploys and rolls back the catalog on the running setup
 (`.github/workflows/docker.yml`, `infra/scripts/deploy-scenario.sh`).
 
+## End-to-end tests
+
+```sh
+pnpm e2e                                      # starts `pnpm dev`, tests it, stops it
+E2E_BASE_URL=http://localhost:8080 pnpm e2e   # tests a running setup, e.g. the Docker one
+```
+
+Playwright drives the installed Google Chrome (`channel: 'chrome'`), so no browser download.
+The tests find elements by role and by the texts in the apps' own locales, and simulate
+failures in the browser (`page.route`), so the same tests run on the dev servers and on the
+production setup: navigation and deep links, the shared language switch, the API key flow
+(create, copy, revoke), a remote that is down and an API call that fails, both recovered with
+"Try again". In CI they run against the Docker setup, and the deploy scenario checks in the
+browser which catalog version is live after a deploy and after a rollback
+(`e2e/tests/live-version.spec.ts`).
+
 ## How remotes are loaded
 
 - The shell is built without knowing its remotes. `infra/registry.json` maps each remote to
@@ -119,7 +135,7 @@ integrations-hub/
 │  ├─ event-bus/          # typed cross-remote events                           (planned)
 │  └─ mf-shared/          # single source of truth for shared deps
 ├─ infra/                 # registry.json; nginx, Docker                        (in progress)
-├─ e2e/                   # Playwright scenarios                                (planned)
+├─ e2e/                   # Playwright scenarios                                (in progress)
 └─ docs/
    ├─ adr/                # architecture decision records                       (in progress)
    └─ pitfalls.md         # traps met along the way: cause, fix, upstream status
