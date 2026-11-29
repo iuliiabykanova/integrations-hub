@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The Workers runtime, not the browser: its own globals (Request, KVNamespace, crypto).
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"],
+    // Shared code is imported from apps/mock-api by its .ts path (wrangler's esbuild bundles it).
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src"]
+}

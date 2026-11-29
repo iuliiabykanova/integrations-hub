@@ -9,6 +9,7 @@ import type {
   Service,
   Usage,
 } from '@integrations-hub/contracts';
+import { KEY_NAME_MAX_LENGTH } from './keys.ts';
 import { createStore } from './store.ts';
 
 export interface AppOptions {
@@ -19,8 +20,6 @@ export interface AppOptions {
   /** The git commit this server was built from, reported by /api/health (null if unknown). */
   commit?: string;
 }
-
-const KEY_NAME_MAX_LENGTH = 40;
 
 const createKeySchema = {
   body: {
