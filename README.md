@@ -56,11 +56,20 @@ The version is part of every remote path, so even a remote's `mf-manifest.json` 
 smoke test, then deploys and rolls back the catalog on the running setup
 (`.github/workflows/docker.yml`, `infra/scripts/deploy-scenario.sh`).
 
-## Public demo (in progress)
+## Public demo
 
-A public demo on Cloudflare is being set up: the shell on Pages, remote versions and the
-registry in Workers KV behind Pages Functions, and a demo implementation of the mock API as a
-Pages Function, all on one origin.
+On Cloudflare Workers ([ADR 0002](docs/adr/0002-public-demo-on-cloudflare.md)): the shell as
+static assets, published remote versions and the registry in Workers KV, and a Worker
+implementation of the mock API's contract, all on one origin (`infra/cloudflare`). The URL is
+printed in the summary of the "Deploy demo" workflow run.
+
+- **Shell**: deployed by `.github/workflows/deploy-demo.yml` after the Docker workflow passed
+  on `main`, then smoke-tested and e2e-tested on the demo. The first deploy also publishes
+  1.0.0 of both remotes and makes it live.
+- **Release a remote**: Actions → "Release remote" (remote, version). Published, not live yet.
+- **Deploy or roll back**: Actions → "Switch remote versions", e.g. `catalog=1.1.0`, then
+  `catalog=1.0.0`. Only published versions are accepted; nothing is rebuilt. A switch reaches
+  every location within about a minute (KV), and the workflow checks it in a browser.
 
 ## End-to-end tests
 
