@@ -58,14 +58,9 @@ smoke test, then deploys and rolls back the catalog on the running setup
 
 ## Public demo (in progress)
 
-The mock API runs on Render (`render.yaml`, free plan, native Node runtime, the same
-`node apps/mock-api/src/server.ts` as the Docker image). A commit on `main` is deployed only
-after all its GitHub checks pass (`autoDeployTrigger: checksPass`). `/api/health` reports the
-commit it was built from. The free plan sleeps after 15 minutes without traffic, so the first
-request after a pause takes about a minute.
-
-The front end goes to Cloudflare Pages, with remote versions and the registry in Workers KV
-(next step).
+A public demo on Cloudflare is being set up: the shell on Pages, remote versions and the
+registry in Workers KV behind Pages Functions, and a demo implementation of the mock API as a
+Pages Function, all on one origin.
 
 ## End-to-end tests
 
