@@ -12,28 +12,29 @@ Each entry:
 - **Upstream**: `report candidate` (worth an issue or PR; search for duplicates first),
   `reported: <link>`, `fixed in <version>`, or `no` (works as designed or our mistake)
 
-| #   | Area              | Pitfall                                                            | Upstream         |
-| --- | ----------------- | ------------------------------------------------------------------ | ---------------- |
-| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary      | report candidate |
-| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader             | report candidate |
-| 3   | Module Federation | Retrying a failed remote needs no cache busting                    | no               |
-| 4   | Module Federation | A load timeout does not cancel the download                        | no               |
-| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x           | report candidate |
-| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                 | no               |
-| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev      | report candidate |
-| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached              | unverified       |
-| 9   | i18n              | Remote's default namespace: types said one thing, runtime another  | no               |
-| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`             | no               |
-| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers        | no               |
-| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`     | no               |
-| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet             | no (waiting)     |
-| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                                | no               |
-| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows    | no               |
-| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`        | fixed in 2.9.3   |
-| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation   | no               |
-| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected  | no               |
-| 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not | no               |
-| 20  | Mock API          | Fastify coerces body types and drops unknown fields by default     | no               |
+| #   | Area              | Pitfall                                                             | Upstream         |
+| --- | ----------------- | ------------------------------------------------------------------- | ---------------- |
+| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary       | report candidate |
+| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader              | report candidate |
+| 3   | Module Federation | Retrying a failed remote needs no cache busting                     | no               |
+| 4   | Module Federation | A load timeout does not cancel the download                         | no               |
+| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x            | report candidate |
+| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                  | no               |
+| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev       | report candidate |
+| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached               | unverified       |
+| 9   | i18n              | Remote's default namespace: types said one thing, runtime another   | no               |
+| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`              | no               |
+| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers         | no               |
+| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`      | no               |
+| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet              | no (waiting)     |
+| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                                 | no               |
+| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows     | no               |
+| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`         | fixed in 2.9.3   |
+| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation    | no               |
+| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected   | no               |
+| 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not  | no               |
+| 20  | Mock API          | Fastify coerces body types and drops unknown fields by default      | no               |
+| 21  | Testing           | RTK Query with a relative `baseUrl` fails in tests (Node `Request`) | no               |
 
 ## Routing
 
@@ -252,6 +253,23 @@ Each entry:
 - **Upstream**: no (works as designed, and a good default).
 
 ## Testing
+
+### 21. RTK Query with a relative `baseUrl` fails in tests: Node's `Request` has no base URL
+
+- **Symptom**: with `fetchBaseQuery({ baseUrl: '/api' })`, every query in the portal's vitest
+  tests failed with `TypeError: Failed to parse URL from /api/keys` (cause: `Invalid URL`),
+  although `fetch` was stubbed. The same code works in the browser.
+- **Cause**: `fetchBaseQuery` builds `new Request(url, config)` itself before calling `fetch`
+  (`@reduxjs/toolkit` 2.14.0, `src/query/fetchBaseQuery.ts`, line 320), so a stubbed `fetch`
+  never sees the call. In the browser a relative URL resolves against the page; Node 24.19's
+  `Request` has no page and rejects it. Under vitest's jsdom environment (jsdom 30.1.3)
+  `location` exists, but `Request` is still Node's and ignores it (checked).
+- **Fix**: `API_BASE_URL` is `location.origin` + `/api` (empty origin without a `location`) in
+  `apps/developer-portal/src/api/portalApi.ts`. In the browser that is the same as `/api` (the
+  page's origin: the shell's or the portal's own), in jsdom tests `http://localhost:3000/api`.
+  The catalog is not affected: it calls `fetch('/api/services')` directly, and the stub gets
+  the string.
+- **Upstream**: no (Node has no document to resolve against).
 
 ### 17. Headless Chrome rejects `navigator.clipboard.writeText` without focus emulation
 
