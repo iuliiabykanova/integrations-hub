@@ -20,6 +20,7 @@
     "react-redux": "9.3.1"
   },
   "devDependencies": {
+    "@integrations-hub/contracts": "workspace:*",
     "@integrations-hub/mf-shared": "workspace:*",
     "@module-federation/enhanced": "2.9.3",
     "@swc/core": "1.16.20",

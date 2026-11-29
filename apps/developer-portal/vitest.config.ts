@@ -9,5 +9,6 @@ export default defineConfig({
     // Pure logic needs no DOM. Component tests opt in with `// @vitest-environment jsdom`.
     environment: 'node',
     restoreMocks: true,
+    unstubGlobals: true,
   },
 });

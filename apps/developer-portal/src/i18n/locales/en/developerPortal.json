@@ -1,13 +1,19 @@
 {
   "title": "Developer portal",
   "subtitle": "API keys, request usage and quotas for your store's integrations.",
+  "status": {
+    "loading": "Loading…",
+    "error": "Could not load the data. Check your connection and try again.",
+    "retry": "Try again"
+  },
   "apiKeys": {
     "title": "API keys",
     "description": "Your systems use these keys to call the Integrations Hub API. Keep them out of browser code.",
     "form": {
       "label": "Key name",
       "placeholder": "e.g. Warehouse sync",
-      "submit": "Create key"
+      "submit": "Create key",
+      "submitting": "Creating…"
     },
     "secret": {
       "title": "Copy your new key now",
@@ -33,7 +39,9 @@
     },
     "revoke": "Revoke",
     "revokeLabel": "Revoke key {{name}}",
-    "empty": "No keys yet."
+    "empty": "No keys yet.",
+    "createFailed": "Could not create the key. Try again.",
+    "revokeFailed": "Could not revoke the key, it is still active. Try again."
   },
   "usage": {
     "title": "Requests over the last 7 days"
@@ -49,6 +57,7 @@
     }
   },
   "errors": {
-    "rootNotFound": "Root element {{selector}} not found"
+    "rootNotFound": "Root element {{selector}} not found",
+    "createKeyRequest": "Creating an API key failed (HTTP {{status}})"
   }
 }
