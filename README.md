@@ -32,6 +32,10 @@ its own and serves its Module Federation entry points, e.g.
 - `packages/mf-shared` is the one list of shared singletons (react, react-dom, i18next,
   react-i18next) for both Webpack and Vite. Apps pin exact versions; the federation contract
   only requires the same major (`requiredVersion: ^<major>.0.0`).
+- Remotes call the API on a relative `/api` URL. On the shell's page that is the shell's
+  origin, standalone it is the remote's own; every dev server proxies `/api` to
+  `apps/mock-api` (:3003), as nginx will in production. No API URL is built into a bundle,
+  and no CORS is needed. The catalog loads its services from `GET /api/services`.
 - Each remote adds its own i18n namespace to the shell's shared i18next instance, so the
   shell's language switch covers it.
 - The developer portal keeps its state in its own Redux store. Redux Toolkit and react-redux
