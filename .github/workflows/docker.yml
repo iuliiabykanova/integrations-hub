@@ -18,25 +18,34 @@ env:
 
 jobs:
   smoke:
-    name: Build images, start compose, smoke test
+    name: Build images, release remotes, smoke test, deploy and roll back
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
-      # For the smoke test script (fetch, same Node as the images).
+      # For the test scripts (fetch, same Node as the images).
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
-      - name: Build and start
+      - name: Start the shell and the API
         run: $COMPOSE up --build --wait --wait-timeout 180
 
       - name: nginx config test
         run: $COMPOSE exec -T web nginx -t
 
+      - name: First release of both remotes
+        run: |
+          CATALOG_VERSION=1.0.0 $COMPOSE run --rm --build release-catalog
+          PORTAL_VERSION=1.0.0 $COMPOSE run --rm --build release-portal
+          $COMPOSE run --rm registry set catalog=1.0.0 developerPortal=1.0.0
+
       - name: Smoke test
         run: node infra/scripts/smoke.mjs http://localhost:8080
+
+      - name: Deploy and roll back the catalog
+        run: infra/scripts/deploy-scenario.sh
 
       - name: Container logs
         if: failure()
@@ -44,4 +53,4 @@ jobs:
 
       - name: Stop
         if: always()
-        run: $COMPOSE down
+        run: $COMPOSE down --volumes
