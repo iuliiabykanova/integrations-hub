@@ -1,0 +1,36 @@
+# The production setup on one machine:
+#   docker compose -f infra/compose.yaml up --build --wait
+# then open http://localhost:8080. Only nginx is published; the API is reachable through it.
+
+name: integrations-hub
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: web
+      args:
+        CATALOG_VERSION: ${CATALOG_VERSION:-local}
+        PORTAL_VERSION: ${PORTAL_VERSION:-local}
+    ports:
+      - '8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/registry.json']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: api
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3003/api/health']
+      interval: 5s
+      timeout: 3s
+      retries: 10
