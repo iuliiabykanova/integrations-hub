@@ -12,30 +12,31 @@ Each entry:
 - **Upstream**: `report candidate` (worth an issue or PR; search for duplicates first),
   `reported: <link>`, `fixed in <version>`, or `no` (works as designed or our mistake)
 
-| #   | Area              | Pitfall                                                             | Upstream         |
-| --- | ----------------- | ------------------------------------------------------------------- | ---------------- |
-| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary       | report candidate |
-| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader              | report candidate |
-| 3   | Module Federation | Retrying a failed remote needs no cache busting                     | no               |
-| 4   | Module Federation | A load timeout does not cancel the download                         | no               |
-| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x            | report candidate |
-| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                  | no               |
-| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev       | report candidate |
-| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached               | unverified       |
-| 9   | i18n              | Remote's default namespace: types said one thing, runtime another   | no               |
-| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`              | no               |
-| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers         | no               |
-| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`      | no               |
-| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet              | no (waiting)     |
-| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                                 | no               |
-| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows     | no               |
-| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`         | fixed in 2.9.3   |
-| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation    | no               |
-| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected   | no               |
-| 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not  | no               |
-| 20  | Mock API          | Fastify coerces body types and drops unknown fields by default      | no               |
-| 21  | Testing           | RTK Query with a relative `baseUrl` fails in tests (Node `Request`) | no               |
-| 22  | Public demo       | Workers KV serves stale reads: wrong store for state that changes   | no               |
+| #   | Area              | Pitfall                                                                  | Upstream         |
+| --- | ----------------- | ------------------------------------------------------------------------ | ---------------- |
+| 1   | react-router      | A failed `lazy` route renders nothing, not its error boundary            | report candidate |
+| 2   | react-router      | `useLoaderData<T>` treats a component type as a loader                   | report candidate |
+| 3   | Module Federation | Retrying a failed remote needs no cache busting                          | no               |
+| 4   | Module Federation | A load timeout does not cancel the download                              | no               |
+| 5   | Module Federation | Webpack 5.112 breaks `@module-federation/enhanced` 2.9.x                 | report candidate |
+| 6   | Module Federation | The host entry chunk must not have `[contenthash]`                       | no               |
+| 7   | Module Federation | Vite remote in a Webpack host: "can't detect preamble" in dev            | report candidate |
+| 8   | Module Federation | A failed `import()` of a remote chunk may stay cached                    | unverified       |
+| 9   | i18n              | Remote's default namespace: types said one thing, runtime another        | no               |
+| 10  | i18n              | `<html lang>` got `ru-RU` instead of the resolved `ru`                   | no               |
+| 11  | CSS               | CSS Modules naming must be `*.module.css` for both bundlers              | no               |
+| 12  | TypeScript        | `classnames` object form fails with `noUncheckedIndexedAccess`           | no               |
+| 13  | Tooling           | TypeScript 7 is not supported by typescript-eslint yet                   | no (waiting)     |
+| 14  | Tooling           | pnpm blocks `@swc/core` postinstall                                      | no               |
+| 15  | Testing           | Headless Chrome `--virtual-time-budget` misleads on timed flows          | no               |
+| 16  | Module Federation | `undici` alerts from MF's dts-plugin even with `dts: false`              | fixed in 2.9.3   |
+| 17  | Testing           | Headless Chrome rejects clipboard writes without focus emulation         | no               |
+| 18  | Module Federation | HMR crashes on a Webpack remote's page: `remoteEntry.js` injected        | no               |
+| 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not       | no               |
+| 20  | Mock API          | Fastify coerces body types and drops unknown fields by default           | no               |
+| 21  | Testing           | RTK Query with a relative `baseUrl` fails in tests (Node `Request`)      | no               |
+| 22  | Public demo       | Workers KV serves stale reads: wrong store for state that changes        | no               |
+| 23  | Public demo       | Tests right after `wrangler deploy` can still reach the previous version | no               |
 
 ## Routing
 
@@ -239,6 +240,21 @@ Each entry:
 - **Upstream**: no (documented default).
 
 ## Public demo (Cloudflare)
+
+### 23. Tests right after `wrangler deploy` can still reach the previous version
+
+- **Symptom**: the first "Deploy demo" run with the Durable Object fix failed two e2e tests that
+  use `/api/*` (the API key flow and the catalog's "Try again"). Minutes later the same suite
+  passed 8/8 against the same demo, and the key that the CI test had created was not in the
+  Durable Object's list at all.
+- **Cause** (`unverified`: inferred from the above, not seen in Cloudflare's logs): a new Worker
+  version takes a while to reach every location, so requests sent right after `wrangler deploy`
+  (wrangler 4.162.0) were partly served by the previous version, which still kept keys in KV.
+- **Fix**: `wrangler deploy --var GIT_COMMIT:<sha>`; the Durable Object reports it in
+  `/api/health` (`infra/cloudflare/src/demoApi.ts`), and `.github/workflows/deploy-demo.yml`
+  waits until health reports the deployed commit three times in a row before the smoke and e2e
+  tests.
+- **Upstream**: no.
 
 ### 22. Workers KV serves stale reads: wrong store for state that changes
 
