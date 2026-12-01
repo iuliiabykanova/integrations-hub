@@ -2,6 +2,7 @@ import cn from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { NavLink, Outlet, useNavigation } from 'react-router';
 import { LanguageSwitcher } from '../LanguageSwitcher';
+import { Notifications } from '../Notifications';
 import styles from './index.module.css';
 
 const navItems = [
@@ -43,6 +44,7 @@ export function AppLayout() {
       <main className={styles.content}>
         <Outlet />
       </main>
+      <Notifications />
     </div>
   );
 }

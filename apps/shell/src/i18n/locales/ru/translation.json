@@ -38,6 +38,11 @@
     "reload": "Перезагрузить страницу",
     "details": "Технические подробности"
   },
+  "notifications": {
+    "keyCreated": "API-ключ «{{name}}» создан",
+    "keyRevoked": "API-ключ «{{name}}» отозван",
+    "dismiss": "Закрыть уведомление"
+  },
   "errors": {
     "rootNotFound": "Корневой элемент {{selector}} не найден",
     "registryRequest": "Не удалось загрузить реестр remote-модулей (HTTP {{status}})",
