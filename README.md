@@ -60,7 +60,8 @@ smoke test, then deploys and rolls back the catalog on the running setup
 
 On Cloudflare Workers ([ADR 0002](docs/adr/0002-public-demo-on-cloudflare.md)): the shell as
 static assets, published remote versions and the registry in Workers KV, and a Worker
-implementation of the mock API's contract, all on one origin (`infra/cloudflare`). The URL is
+implementation of the mock API's contract with its keys in a Durable Object, all on one origin
+(`infra/cloudflare`). The URL is
 printed in the summary of the "Deploy demo" workflow run.
 
 - **Shell**: deployed by `.github/workflows/deploy-demo.yml` after the Docker workflow passed
