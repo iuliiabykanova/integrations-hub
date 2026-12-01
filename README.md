@@ -148,7 +148,7 @@ integrations-hub/
 │  └─ mock-api/           # Fastify mock backend, in-memory data                (in progress)
 ├─ packages/
 │  ├─ contracts/          # API types only, no runtime code                     (in progress)
-│  ├─ event-bus/          # typed cross-remote events                           (planned)
+│  ├─ event-bus/          # typed events between remotes, over window events    (in progress)
 │  └─ mf-shared/          # single source of truth for shared deps
 ├─ infra/                 # registry.json; nginx, Docker                        (in progress)
 ├─ e2e/                   # Playwright scenarios                                (in progress)
