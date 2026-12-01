@@ -257,6 +257,9 @@ importers:
 
   apps/developer-portal:
     dependencies:
+      '@integrations-hub/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
       '@reduxjs/toolkit':
         specifier: 2.14.0
         version: 2.14.0(@types/react@19.3.0)(react-redux@9.3.1(@types/react@19.3.0)(react@19.3.1)(redux@5.0.1))(react@19.3.1)
@@ -352,6 +355,9 @@ importers:
 
   apps/shell:
     dependencies:
+      '@integrations-hub/event-bus':
+        specifier: workspace:*
+        version: link:../../packages/event-bus
       classnames:
         specifier: 2.5.1
         version: 2.5.1

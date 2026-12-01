@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@integrations-hub/event-bus": "workspace:*",
     "@reduxjs/toolkit": "2.14.0",
     "classnames": "2.5.1",
     "i18next": "26.7.1",
