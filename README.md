@@ -109,6 +109,11 @@ browser which catalog version is live after a deploy and after a rollback
   renders a plain React component and knows nothing about Redux. Keys and usage are RTK Query
   cache entries; revoking a key is optimistic. Creating one is a plain thunk instead of a
   mutation, so the one-time secret never enters the store or an action.
+- Remotes talk to each other through typed events on `window` (`packages/event-bus`,
+  [ADR 0003](docs/adr/0003-events-between-remotes.md)), not through a shared store or module.
+  The developer portal announces `apiKey:created` and `apiKey:revoked` once the server confirmed
+  them; the shell shows its own notification. Neither knows the other's code: each bundles its
+  own copy of the bus, and the event types, with a `version`, are the contract.
 
 ## When a remote fails
 
