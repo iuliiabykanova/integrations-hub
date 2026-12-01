@@ -38,12 +38,22 @@ function parseName(body: unknown): string | undefined {
 
 const REVOKE = /^\/api\/keys\/([^/]+)\/revoke$/;
 
-export async function handleApi(request: Request, store: KeysStore, now = new Date()) {
+export interface ApiOptions {
+  /** Reported by /api/health, so a deploy can wait until the new version answers. */
+  commit?: string | null;
+  now?: Date;
+}
+
+export async function handleApi(
+  request: Request,
+  store: KeysStore,
+  { commit = null, now = new Date() }: ApiOptions = {},
+) {
   const { pathname } = new URL(request.url);
   const route = `${request.method} ${pathname}`;
 
   try {
-    if (route === 'GET /api/health') return json({ status: 'ok', commit: null });
+    if (route === 'GET /api/health') return json({ status: 'ok', commit });
     if (route === 'GET /api/services') return json(seedServices);
     if (route === 'GET /api/usage') return json(seedUsage);
     if (route === 'GET /api/keys') return json((await loadKeys(store)).sort(byNewest));

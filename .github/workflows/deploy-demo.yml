@@ -56,11 +56,33 @@ jobs:
         id: deploy
         run: |
           . infra/cloudflare/scripts/lib.sh
-          (cd "$CF_DIR" && $WRANGLER deploy) | tee deploy.log
+          # The commit goes into the Worker as a variable; /api/health reports it.
+          (cd "$CF_DIR" && $WRANGLER deploy --var "GIT_COMMIT:$GIT_COMMIT") | tee deploy.log
           url=$(grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
           if [ -z "$url" ]; then fail 'no workers.dev URL in the deploy output'; fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Demo: $url" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          GIT_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      # Right after a deploy, some requests still reach the previous version for a while. Tests
+      # run only once the new one answers: /api/health reports the deployed commit.
+      - name: Wait for the new version
+        run: |
+          # Three answers in a row from the new version, not just one lucky request.
+          streak=0
+          for attempt in $(seq 1 36); do
+            commit=$(curl -s "$DEMO_URL/api/health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).commit??"")}catch{console.log("")}})')
+            if [ "$commit" = "$GIT_COMMIT" ]; then streak=$((streak + 1)); else streak=0; fi
+            echo "attempt $attempt: health reports '${commit:-none}' ($streak in a row)"
+            if [ "$streak" -ge 3 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error title=Deploy demo::the new version did not answer within 3 minutes"
+          exit 1
+        env:
+          DEMO_URL: ${{ steps.deploy.outputs.url }}
+          GIT_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: First release of the remotes (only if none is live yet)
         run: infra/cloudflare/scripts/bootstrap.sh
