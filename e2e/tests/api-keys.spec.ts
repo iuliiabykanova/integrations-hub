@@ -16,6 +16,8 @@ test('create a key, copy its secret once, then revoke it', async ({ page, contex
   const secret = page.getByRole('status').getByText(/^ih_live_[0-9a-f]{32}$/);
   await expect(secret).toBeVisible();
   const value = await secret.textContent();
+  // The portal announced it (packages/event-bus), and the shell showed its own notification.
+  await expect(page.getByText(fill(en.shell.notifications.keyCreated, { name }))).toBeVisible();
   await page.getByRole('button', { name: t.secret.copy }).click();
   await expect(page.getByRole('button', { name: t.secret.copied })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
@@ -28,6 +30,7 @@ test('create a key, copy its secret once, then revoke it', async ({ page, contex
 
   await row.getByRole('button', { name: fill(t.revokeLabel, { name }) }).click();
   await expect(row.getByText(t.status.revoked)).toBeVisible();
+  await expect(page.getByText(fill(en.shell.notifications.keyRevoked, { name }))).toBeVisible();
 
   // The revoke reached the API: still revoked after a reload.
   await page.reload();

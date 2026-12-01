@@ -1,3 +1,4 @@
+import { emit } from '@integrations-hub/event-bus';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import type { ApiKey, Usage } from '@integrations-hub/contracts';
 
@@ -29,7 +30,8 @@ export const portalApi = createApi({
     revokeApiKey: build.mutation<ApiKey, string>({
       query: (id) => ({ url: `keys/${encodeURIComponent(id)}/revoke`, method: 'POST' }),
       // Optimistic: the key shows as revoked at once. If the request fails, the patch is
-      // undone and the key is active again. No refetch of the whole list either way.
+      // undone and the key is active again. No refetch of the whole list either way. The rest
+      // of the hub hears about it only once the server confirmed it.
       async onQueryStarted(id, { dispatch, queryFulfilled }) {
         const patch = dispatch(
           portalApi.util.updateQueryData('getApiKeys', undefined, (keys) => {
@@ -38,7 +40,8 @@ export const portalApi = createApi({
           }),
         );
         try {
-          await queryFulfilled;
+          const { data: key } = await queryFulfilled;
+          emit('apiKey:revoked', { version: 1, keyId: key.id, name: key.name });
         } catch {
           patch.undo();
         }

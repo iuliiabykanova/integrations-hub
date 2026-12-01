@@ -38,6 +38,11 @@
     "reload": "Reload page",
     "details": "Technical details"
   },
+  "notifications": {
+    "keyCreated": "API key “{{name}}” created",
+    "keyRevoked": "API key “{{name}}” revoked",
+    "dismiss": "Dismiss notification"
+  },
   "errors": {
     "rootNotFound": "Root element {{selector}} not found",
     "registryRequest": "Could not load the remote registry (HTTP {{status}})",

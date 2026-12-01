@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@integrations-hub/event-bus": "workspace:*",
     "classnames": "2.5.1",
     "i18next": "26.7.1",
     "i18next-browser-languagedetector": "8.3.0",

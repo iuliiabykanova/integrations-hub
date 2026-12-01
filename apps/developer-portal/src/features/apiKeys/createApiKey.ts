@@ -1,4 +1,5 @@
 import type { CreateApiKeyRequest, CreateApiKeyResponse } from '@integrations-hub/contracts';
+import { emit } from '@integrations-hub/event-bus';
 import i18next from 'i18next';
 import { API_BASE_URL, portalApi } from '../../api/portalApi';
 import { DEVELOPER_PORTAL_NS } from '../../i18n/namespace';
@@ -32,6 +33,9 @@ export function createApiKey(name: string): AppThunk<Promise<string>> {
         keys.unshift(key);
       }),
     );
+    // Tell the rest of the hub (e.g. the shell's notifications). Only what happened, never the
+    // secret: anything on the page can listen to these events.
+    emit('apiKey:created', { version: 1, keyId: key.id, name: key.name });
     return secret;
   };
 }
