@@ -13,6 +13,8 @@ export { DemoApi } from './demoApi.ts';
 export interface Env {
   RELEASES: KVNamespace;
   API: DurableObjectNamespace;
+  /** The deployed commit (wrangler deploy --var), reported by /api/health. */
+  GIT_COMMIT?: string;
 }
 
 /** The one instance that holds the demo's API keys (any fixed name would do). */

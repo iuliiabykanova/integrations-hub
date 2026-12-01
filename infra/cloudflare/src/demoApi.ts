@@ -19,14 +19,21 @@ export function durableKeysStore(storage: Pick<DurableObjectStorage, 'get' | 'pu
   };
 }
 
+/** The Worker's variables a DemoApi reads (wrangler deploy --var GIT_COMMIT:<sha>). */
+export interface DemoApiEnv {
+  GIT_COMMIT?: string;
+}
+
 export class DemoApi {
   private readonly store: KeysStore;
+  private readonly commit: string | null;
 
-  constructor(state: DurableObjectState) {
+  constructor(state: DurableObjectState, env: DemoApiEnv = {}) {
     this.store = durableKeysStore(state.storage);
+    this.commit = env.GIT_COMMIT ?? null;
   }
 
   fetch(request: Request): Promise<Response> {
-    return handleApi(request, this.store);
+    return handleApi(request, this.store, { commit: this.commit });
   }
 }
