@@ -66,19 +66,21 @@ jobs:
           GIT_COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       # Right after a deploy, some requests still reach the previous version for a while. Tests
-      # run only once the new one answers: /api/health reports the deployed commit.
+      # run only once the new one answers: /api/health reports the deployed commit. Up to 6 min:
+      # more than the Durable Objects' default 300 s deferral, in case the immediate update
+      # strategy in wrangler.toml is not applied (docs/pitfalls.md #23).
       - name: Wait for the new version
         run: |
           # Three answers in a row from the new version, not just one lucky request.
           streak=0
-          for attempt in $(seq 1 36); do
+          for attempt in $(seq 1 72); do
             commit=$(curl -s "$DEMO_URL/api/health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).commit??"")}catch{console.log("")}})')
             if [ "$commit" = "$GIT_COMMIT" ]; then streak=$((streak + 1)); else streak=0; fi
             echo "attempt $attempt: health reports '${commit:-none}' ($streak in a row)"
             if [ "$streak" -ge 3 ]; then exit 0; fi
             sleep 5
           done
-          echo "::error title=Deploy demo::the new version did not answer within 3 minutes"
+          echo "::error title=Deploy demo::the new version did not answer within 6 minutes"
           exit 1
         env:
           DEMO_URL: ${{ steps.deploy.outputs.url }}

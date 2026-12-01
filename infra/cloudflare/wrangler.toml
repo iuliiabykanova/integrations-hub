@@ -27,6 +27,13 @@ id = "7b3248eb0082473ca4b7ba6ed96035b3"
 name = "API"
 class_name = "DemoApi"
 
+# Durable Objects defer code updates by default (up to 300 s): an active object keeps its old
+# code meanwhile, so right after a deploy /api/health still reported the previous commit.
+# Immediate: the object restarts on the new code at once. A request in flight during a deploy
+# may fail; the UI retries, and the demo is rarely deployed.
+[durable_objects.code_update_strategy]
+mode = "immediate"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DemoApi"]
