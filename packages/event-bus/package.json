@@ -1,0 +1,21 @@
+{
+  "name": "@integrations-hub/event-bus",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed events between the shell and remotes, over window events (no shared module)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "jsdom": "30.1.3",
+    "vitest": "5.1.0"
+  }
+}
