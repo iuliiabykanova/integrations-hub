@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // jsdom for `location`: API_BASE_URL is resolved against the page (see portalApi.ts).
+import { on, type HubEvents } from '@integrations-hub/event-bus';
 import type { Middleware, UnknownAction } from '@reduxjs/toolkit';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // The standalone setup: initialize i18next, then register the portal texts (error messages).
 import '../i18n';
 import '../i18n/resources';
@@ -103,5 +104,78 @@ describe('makeStore', () => {
 
     expect(cachedKeys(first)).toBeDefined();
     expect(cachedKeys(second)).toBeUndefined();
+  });
+});
+
+// What the portal tells the rest of the hub (packages/event-bus): facts, after the server
+// confirmed them, without the secret.
+describe('hub events', () => {
+  const heard: Array<{ type: keyof HubEvents; payload: HubEvents[keyof HubEvents] }> = [];
+  let listening: Array<() => void> = [];
+  // Per test: only what this test's actions announced.
+  beforeEach(() => {
+    listening = [
+      on('apiKey:created', (payload) => heard.push({ type: 'apiKey:created', payload })),
+      on('apiKey:revoked', (payload) => heard.push({ type: 'apiKey:revoked', payload })),
+    ];
+  });
+  afterEach(() => {
+    listening.forEach((off) => off());
+    heard.length = 0;
+  });
+
+  it('announces a created key, without its secret', async () => {
+    installFakeApi();
+    const store = makeStore();
+    await loadKeys(store);
+
+    const secret = await store.dispatch(createApiKey('Pricing bot'));
+
+    expect(heard).toEqual([
+      {
+        type: 'apiKey:created',
+        payload: { version: 1, keyId: cachedKeys(store)![0]!.id, name: 'Pricing bot' },
+      },
+    ]);
+    expect(JSON.stringify(heard)).not.toContain(secret);
+  });
+
+  it('announces nothing when creating fails', async () => {
+    const api = installFakeApi();
+    api.failures.set('POST /api/keys', 503);
+    const store = makeStore();
+
+    await expect(store.dispatch(createApiKey('CRM'))).rejects.toThrow();
+
+    expect(heard).toEqual([]);
+  });
+
+  it('announces a revoke once the server confirmed it, not optimistically', async () => {
+    installFakeApi();
+    const store = makeStore();
+    await loadKeys(store);
+
+    const request = store.dispatch(portalApi.endpoints.revokeApiKey.initiate('key-crm'));
+    // The list is already patched (optimistic), but nothing is announced yet.
+    expect(heard).toEqual([]);
+    await request.unwrap();
+
+    expect(heard).toEqual([
+      { type: 'apiKey:revoked', payload: { version: 1, keyId: 'key-crm', name: 'CRM export' } },
+    ]);
+  });
+
+  it('announces nothing when the revoke fails', async () => {
+    const api = installFakeApi();
+    api.failures.set('POST /api/keys/key-crm/revoke', 500);
+    const store = makeStore();
+    await loadKeys(store);
+
+    await store
+      .dispatch(portalApi.endpoints.revokeApiKey.initiate('key-crm'))
+      .unwrap()
+      .catch(() => {});
+
+    expect(heard).toEqual([]);
   });
 });
