@@ -254,6 +254,13 @@ Each entry:
   `/api/health` (`infra/cloudflare/src/demoApi.ts`), and `.github/workflows/deploy-demo.yml`
   waits until health reports the deployed commit three times in a row before the smoke and e2e
   tests.
+- **Then**: with that wait (3 minutes), the next run timed out, although minutes later health
+  reported the right commit. Cause (documented): since 2026-10-30 Durable Objects **defer code
+  updates** by default, up to 300 s: an active object keeps running the old code until it
+  hibernates or the delay runs out, and the polling kept it active. Fix:
+  `[durable_objects.code_update_strategy] mode = "immediate"` in `infra/cloudflare/wrangler.toml`
+  (a request in flight during a deploy may fail), and the wait raised to 6 minutes in case the
+  setting is not applied.
 - **Upstream**: no.
 
 ### 22. Workers KV serves stale reads: wrong store for state that changes
