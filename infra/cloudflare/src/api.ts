@@ -4,24 +4,27 @@ import { seedApiKeys, seedServices, seedUsage } from '../../../apps/mock-api/src
 import { apiError, json } from './http.ts';
 
 // The demo's mock API: the same routes and contract as apps/mock-api (Fastify), for Cloudflare
-// Workers, where Fastify does not run. Services and usage are the same seed data; API keys
-// live in KV so that they survive between requests (a Worker keeps no memory between them).
-//
-// KV is eventually consistent: a write is visible at once where it was made and within about
-// a minute elsewhere. Good enough for a demo; a real API would use a database.
+// Workers, where Fastify does not run. Services and usage are the same seed data. API keys are
+// state that changes, so they live behind KeysStore: in production the storage of one Durable
+// Object (demoApi.ts), which handles requests one at a time with strongly consistent storage.
+// Not KV: its reads are cached at the edge, so a reload could show a revoked key as active, and
+// two writes within a minute could overwrite each other (docs/pitfalls.md #22).
 
-type Store = Pick<KVNamespace, 'get' | 'put'>;
+/** Where the demo API keeps its keys. */
+export interface KeysStore {
+  load(): Promise<ApiKey[] | undefined>;
+  save(keys: ApiKey[]): Promise<void>;
+}
 
-const KEYS = 'api:keys';
 /** The demo is public: keep the stored list small (the oldest keys drop out). */
 export const MAX_KEYS = 50;
 
-async function loadKeys(store: Store): Promise<ApiKey[]> {
-  return (await store.get<ApiKey[]>(KEYS, 'json')) ?? structuredClone(seedApiKeys);
+async function loadKeys(store: KeysStore): Promise<ApiKey[]> {
+  return (await store.load()) ?? structuredClone(seedApiKeys);
 }
 
-const saveKeys = (store: Store, keys: ApiKey[]) =>
-  store.put(KEYS, JSON.stringify(keys.sort(byNewest).slice(0, MAX_KEYS)));
+const saveKeys = (store: KeysStore, keys: ApiKey[]) =>
+  store.save(keys.sort(byNewest).slice(0, MAX_KEYS));
 
 /** The body of POST /api/keys, as strict as the Fastify schema (no coercion, no extra fields). */
 function parseName(body: unknown): string | undefined {
@@ -35,7 +38,7 @@ function parseName(body: unknown): string | undefined {
 
 const REVOKE = /^\/api\/keys\/([^/]+)\/revoke$/;
 
-export async function handleApi(request: Request, store: Store, now = new Date()) {
+export async function handleApi(request: Request, store: KeysStore, now = new Date()) {
   const { pathname } = new URL(request.url);
   const route = `${request.method} ${pathname}`;
 

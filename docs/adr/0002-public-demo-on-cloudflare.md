@@ -29,7 +29,10 @@ the Fastify mock API) only runs where Docker runs. Constraints for the demo:
    still means "published".
 4. **The demo's API is a Worker implementation of the mock API's contract** (`src/api.ts`):
    Fastify does not run on Workers. It shares the seed data and key generation with
-   `apps/mock-api`, and keeps API keys in KV (at most 50: the demo is public).
+   `apps/mock-api`. Its API keys live in one **Durable Object** (`src/demoApi.ts`, SQLite-backed,
+   on the free plan), not in KV: they change, and KV's reads are eventually consistent
+   (docs/pitfalls.md #22). The object handles one request at a time with strongly consistent
+   storage, so every read-modify-write is atomic. At most 50 keys: the demo is public.
 5. **CI**: `deploy-demo.yml` deploys the shell after the Docker workflow passed on `main`, runs
    the first release if nothing is live, then the smoke test and the e2e tests against the demo.
    `release-remote.yml` and `switch-versions.yml` publish a version and switch to it (or back),
@@ -43,12 +46,13 @@ the Fastify mock API) only runs where Docker runs. Constraints for the demo:
   are cached at the edge for a day, which is safe because they never change.
 - **The demo API is a second implementation** of the contract. Unit tests check that it answers
   like the Fastify API (`src/api.test.ts` mirrors `apps/mock-api/src/app.test.ts`), and the same
-  e2e suite runs against both. Its keys are eventually consistent across locations.
+  e2e suite runs against both. Its keys are consistent: every request goes to the same Durable
+  Object.
 - **A missing static file of the shell gets `index.html`** (SPA mode), not a 404 as with nginx.
   Remote files are served by the Worker and still get real 404s, which is what the Module
   Federation runtime relies on.
-- The free KV write limit (about 1,000 writes a day) bounds releases and demo API writes; a
-  failed write is a 500 with the usual error shape.
+- Free-plan limits: about 1,000 KV writes a day bound releases; Durable Object writes for the
+  demo API have their own, larger daily limit. A failed write is a 500 with the usual error shape.
 
 ## Alternatives considered
 

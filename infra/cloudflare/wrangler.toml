@@ -14,8 +14,19 @@ not_found_handling = "single-page-application"
 # without invoking it. Needs wrangler 4.20 or later.
 run_worker_first = ["/api/*", "/remotes/*", "/registry.json"]
 
-# Remote versions (remotes/<name>/<version>/<file>), registry.json and the demo API's keys.
+# Remote versions (remotes/<name>/<version>/<file>) and registry.json: written rarely, read a
+# lot, fine with KV's eventual consistency (a switch reaches every location within a minute).
 # The id is not a secret: access needs an API token.
 [[kv_namespaces]]
 binding = "RELEASES"
 id = "7b3248eb0082473ca4b7ba6ed96035b3"
+
+# The demo API's keys: state that changes, so a Durable Object (strongly consistent, one
+# request at a time), not KV. SQLite-backed, the only kind on the Workers Free plan.
+[[durable_objects.bindings]]
+name = "API"
+class_name = "DemoApi"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DemoApi"]

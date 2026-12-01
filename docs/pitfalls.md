@@ -35,6 +35,7 @@ Each entry:
 | 19  | Module Federation | A Webpack remote's dev server needs a CORS header, Vite's does not  | no               |
 | 20  | Mock API          | Fastify coerces body types and drops unknown fields by default      | no               |
 | 21  | Testing           | RTK Query with a relative `baseUrl` fails in tests (Node `Request`) | no               |
+| 22  | Public demo       | Workers KV serves stale reads: wrong store for state that changes   | no               |
 
 ## Routing
 
@@ -236,6 +237,26 @@ Each entry:
   by `app.test.ts` ("a number instead of a string", "an unknown field"). Coercion is handy for
   querystrings (`?limit=10`); routes that need it should then declare numeric params explicitly.
 - **Upstream**: no (documented default).
+
+## Public demo (Cloudflare)
+
+### 22. Workers KV serves stale reads: wrong store for state that changes
+
+- **Symptom**: on the public demo (Workers, API keys in KV), the e2e test "create a key, copy
+  its secret once, then revoke it" failed at its last step: after a page reload the revoked key
+  was not shown as revoked. Polling `GET /api/keys` every 10 s showed the key as `active` for
+  about 40 s after the revoke, then `revoked`. Locally the same code passed (a fake KV, a Node
+  stand-in for the Worker): only the real KV shows it.
+- **Cause**: KV is eventually consistent and caches reads at the edge (60 s by default), so a
+  read after a write can return the old value. For the demo API it is worse than a stale
+  screen: create and revoke are read-modify-write on one list, so two writes within a minute
+  can overwrite each other.
+- **Fix**: the demo API's keys live in a Durable Object (`infra/cloudflare/src/demoApi.ts`,
+  SQLite-backed, available on the Workers Free plan): one instance, one request at a time,
+  strongly consistent storage. `worker.ts` sends every `/api/*` request to the same instance.
+  KV stays for remote versions and the registry, which are written rarely and read a lot, where
+  a minute of propagation is acceptable (ADR 0002).
+- **Upstream**: no (documented behaviour of KV).
 
 ## Tooling
 
