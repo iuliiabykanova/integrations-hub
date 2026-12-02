@@ -1,7 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // measure/ imports the mock API's sources by their .ts path (run by Node, like the mock API).
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts"]
 }
