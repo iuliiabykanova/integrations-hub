@@ -38,6 +38,7 @@ Each entry:
 | 22  | Public demo       | Workers KV serves stale reads: wrong store for state that changes        | no               |
 | 23  | Public demo       | Tests right after `wrangler deploy` can still reach the previous version | no               |
 | 24  | Testing           | Playwright's `networkidle` does not wait for a client-side navigation    | no               |
+| 25  | Module Federation | `ws` alert from MF's dts-plugin: exact pin, no patched MF release        | report candidate |
 
 ## Routing
 
@@ -114,6 +115,22 @@ Each entry:
   (http://localhost:3000/developer) only the portal's `remoteEntry.js` runtime exists, and a
   portal CSS edit applies in place there too (checked over CDP).
 - **Upstream**: no (two runtimes with one `uniqueName` on a page are a setup mistake).
+
+### 25. A `ws` alert from MF's dts-plugin, with no MF release to bump to
+
+- **Symptom**: Dependabot and `pnpm audit` report GHSA-37g9-w4hg-h9qr (high, memory exhaustion
+  of a `ws` server through automatic pong replies) for `ws` 8.21.3. Patched 8.23.0 was out for
+  weeks; nothing in the project uses `ws` directly.
+- **Cause**: the same pattern as #16. `@module-federation/dts-plugin` 2.9.3 pins
+  `"ws": "8.21.3"` exactly in its `package.json`, and so does the latest 2.9.5 (checked with
+  `npm view`), so neither a lockfile update nor an MF bump picks a patched version. `ws` runs in
+  Node for the plugin's type server; with `dts: false` it is installed but not started.
+- **Fix**: `overrides: '@module-federation/dts-plugin>ws': 8.23.0` in `pnpm-workspace.yaml`
+  (scoped to that one parent; a minor within 8.x). Build, unit and e2e tests pass. Remove the
+  override once an MF release moves past the pin; check with
+  `npm view @module-federation/dts-plugin dependencies.ws`.
+- **Upstream**: report candidate (module-federation/core): a range such as `^8.21.3` instead of
+  an exact pin would let users take security patches without waiting for an MF release.
 
 ### 16. Security alerts for `undici` come from MF even with `dts: false`
 
