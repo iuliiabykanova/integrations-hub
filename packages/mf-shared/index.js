@@ -40,6 +40,13 @@ export function createSharedConfig(dependencies) {
   /** @type {Record<string, { singleton: true; requiredVersion: string }>} */
   const shared = {};
 
+  // MEASUREMENTS ONLY (docs/measurements.md): MF_SHARED=none builds every app with its own
+  // copy of each dependency, to measure what sharing saves. Such a build is broken: in the
+  // measurement the shell showed its fallback for both remotes.
+  const env = /** @type {{ process?: { env?: Record<string, string | undefined> } }} */ (globalThis)
+    .process?.env;
+  if (env?.MF_SHARED === 'none') return shared;
+
   for (const specifier of singletonDependencies) {
     const name = packageNameOf(specifier);
     const version = dependencies[name];
