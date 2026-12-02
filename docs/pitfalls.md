@@ -37,6 +37,7 @@ Each entry:
 | 21  | Testing           | RTK Query with a relative `baseUrl` fails in tests (Node `Request`)      | no               |
 | 22  | Public demo       | Workers KV serves stale reads: wrong store for state that changes        | no               |
 | 23  | Public demo       | Tests right after `wrangler deploy` can still reach the previous version | no               |
+| 24  | Testing           | Playwright's `networkidle` does not wait for a client-side navigation    | no               |
 
 ## Routing
 
@@ -297,6 +298,19 @@ Each entry:
 - **Upstream**: no (works as designed, and a good default).
 
 ## Testing
+
+### 24. Playwright's `networkidle` does not wait for a client-side navigation
+
+- **Symptom**: the first run of `pnpm measure` reported 0 bytes of JavaScript for the step
+  "→ /catalog" (a click on the menu link), and the catalog's files were counted in the next step.
+- **Cause**: `page.waitForLoadState('networkidle')` (Playwright 1.65.1) is about the page's load
+  states. A click handled by react-router changes the URL without loading the page again, so the
+  page is still "network idle" from its first load and the wait returns at once, before the
+  remote's files are requested.
+- **Fix**: `e2e/measure/measure.ts` waits for the route's own content (or the shell's fallback),
+  then for a quiet network it tracks itself over the DevTools protocol: no request in flight for
+  2 s (longer than the shell's retry pauses).
+- **Upstream**: no (load states are per document, as documented).
 
 ### 21. RTK Query with a relative `baseUrl` fails in tests: Node's `Request` has no base URL
 
