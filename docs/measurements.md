@@ -1,0 +1,91 @@
+# Measurements
+
+What sharing React and i18next through Module Federation costs and saves, and how fast a remote
+route renders. Reproduce with `pnpm measure` (`DEMO_URL=… pnpm measure` adds the public demo);
+the script is `e2e/measure/measure.ts`.
+
+Run of 2026-12-02: macOS, Node 24.19.0, Google Chrome 158.0.8127.89, through Playwright 1.65.1.
+
+## Method
+
+- **Two builds of the same code.** _Shared_: as in production, `packages/mf-shared` shares
+  `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, `i18next` and `react-i18next` as
+  singletons. _Not shared_: `MF_SHARED=none`, every app bundles its own copies.
+- **Laid out like production**: the shell at `/`, the remotes in `/remotes/<name>/<version>/`, a
+  `registry.json`, served by a small Node server with gzip (level 6) and an SPA fallback; `/api`
+  is the real mock API (`buildApp().inject()`).
+- **Bytes**: one user journey with a cold cache (home → catalog → developer portal through the
+  menu), JavaScript transferred per step as reported by Chrome (gzip on the wire, and decoded). A
+  step ends when its page or the shell's fallback is on screen and no request was in flight for
+  2 s (longer than the shell's retry pauses).
+- **Timings**: deep links with a cold cache on a throttled connection (Chrome's "Slow 4G": 150 ms,
+  1.6 Mbit/s) and a 4× slower CPU; median of 5 runs. LCP from `PerformanceObserver`; the remote's
+  files and the API call from Resource Timing (`responseEnd`, ms from navigation start).
+
+## Bundle size: shared vs not shared
+
+JavaScript per step (gzip on the wire / decoded):
+
+| Step              | Shared              | Not shared                                     | Difference       |
+| ----------------- | ------------------- | ---------------------------------------------- | ---------------- |
+| Home (the shell)  | 164.5 KB / 508.3 KB | 151.5 KB / 482.7 KB                            | shared: +13.0 KB |
+| → /catalog        | +38.4 KB / 116.3 KB | +51.0 KB / 154.1 KB                            | shared: −12.6 KB |
+| → /developer      | +63.7 KB / 200.5 KB | +83.2 KB / 260.3 KB                            | shared: −19.5 KB |
+| **Whole journey** | **266.6 KB**        | **285.7 KB**                                   | shared: −19.1 KB |
+| Remotes work      | yes                 | **no**: the shell showed its fallback for both |
+
+What this says:
+
+- **The host is a little heavier with sharing** (+13 KB, +9 %): shared modules become separate
+  chunks, plus the Module Federation share scope runtime. Not sharing would make the shell's own
+  first load smaller.
+- **Every remote route is lighter** (−25 % on the catalog, −23 % on the portal), so sharing pays
+  off from the first remote on, and the saving grows with each remote.
+- **The saving is smaller than "a React per remote".** An exposed page is rendered by the shell,
+  so `react-dom` (the big part) stays in the shell either way. What a remote would duplicate is
+  `react`, `jsx-runtime`, `i18next` and `react-i18next`.
+- **The main reason for the singletons is correctness, not bytes**: without them both remotes
+  were broken (the shell's fallback "temporarily unavailable"; the exact error was not
+  investigated). One React is needed for hooks across the shell and the remotes, and one i18next
+  for the shared language switch.
+
+## Rendering a remote route (shared build)
+
+Deep links, cold cache, Slow 4G + 4× CPU, median of 5 runs, ms:
+
+| Route        | FCP  | registry.json | mf-manifest | remoteEntry | /api | **LCP** |
+| ------------ | ---- | ------------- | ----------- | ----------- | ---- | ------- |
+| `/` (shell)  | 1408 | —             | —           | —           | —    | 1408    |
+| `/catalog`   | 1404 | 1515          | 1680        | 2074        | 2445 | 2464    |
+| `/developer` | 1408 | 1515          | 1680        | 2159        | 2411 | 2252    |
+
+The same on the public demo (Cloudflare Workers; measured from one location with the same
+throttling on top, so real network latency adds to it):
+
+| Route        | FCP  | registry.json | mf-manifest | remoteEntry | /api | **LCP** |
+| ------------ | ---- | ------------- | ----------- | ----------- | ---- | ------- |
+| `/catalog`   | 1968 | 2195          | 2473        | 2889        | 3618 | 3636    |
+| `/developer` | 1868 | 2038          | 2210        | 2711        | 3139 | 2812    |
+
+What this says:
+
+- The shell paints its layout at the same time on every route (FCP ≈ 1.4 s locally): a remote
+  does not delay the first paint, the header and navigation.
+- **About 1 s of a remote route's LCP is a sequential chain**: `registry.json` → the remote's
+  `mf-manifest.json` → `remoteEntry.js` → the page's modules → the page's API request. Each step
+  starts only when the previous one is done. Locally, `/catalog` stays under the 2.5 s "good"
+  LCP threshold even with this throttling, by a small margin; the demo does not (3.6 s).
+- On the portal, LCP comes before its API response: the largest element is the page's own
+  heading or text, not data from the API.
+
+## Next steps suggested by the numbers
+
+Not done yet; each would need its own measurement:
+
+- **Shorten the chain**: start fetching `registry.json` and the route's API data in parallel
+  with the remote (e.g. a route loader that requests both), or `preload` the registry from
+  `index.html`.
+- **Prefetch remotes on intent**: load a remote's manifest and entry when the user hovers or
+  focuses its menu link.
+- **The demo's API**: `/api` is the last step on the demo; the Durable Object is in one location,
+  so its latency depends on where the user is.

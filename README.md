@@ -88,6 +88,15 @@ production setup: navigation and deep links, the shared language switch, the API
 browser which catalog version is live after a deploy and after a rollback
 (`e2e/tests/live-version.spec.ts`).
 
+## Measurements
+
+`pnpm measure` builds the apps with and without shared singletons, then measures JavaScript per
+step of a user journey and LCP of remote routes on a throttled connection
+([results and method](docs/measurements.md)). In short: sharing makes the shell 13 KB (gzip)
+heavier and every remote route about 25 % lighter, but its main reason is correctness: without
+the singletons the remotes do not work. About 1 s of a remote route's LCP is the sequential chain
+registry → manifest → remoteEntry → modules → API.
+
 ## How remotes are loaded
 
 - The shell is built without knowing its remotes. `infra/registry.json` maps each remote to

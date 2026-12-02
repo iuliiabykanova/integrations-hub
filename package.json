@@ -17,7 +17,8 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "build": "pnpm -r --if-present build",
-    "e2e": "pnpm --filter @integrations-hub/e2e e2e"
+    "e2e": "pnpm --filter @integrations-hub/e2e e2e",
+    "measure": "pnpm --filter @integrations-hub/e2e measure"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
