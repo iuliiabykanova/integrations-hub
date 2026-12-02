@@ -6,3 +6,7 @@ packages:
 allowBuilds:
   '@swc/core': false
 saveExact: true
+# Security patches on top of exact pins in dependencies; remove each once upstream moves on.
+# ws: @module-federation/dts-plugin 2.9.3 (and 2.9.5) pins 8.21.3, GHSA-37g9-w4hg-h9qr (pitfall #25)
+overrides:
+  '@module-federation/dts-plugin>ws': 8.23.0
