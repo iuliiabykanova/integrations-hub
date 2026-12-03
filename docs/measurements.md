@@ -78,13 +78,35 @@ What this says:
 - On the portal, LCP comes before its API response: the largest element is the page's own
   heading or text, not data from the API.
 
+## After: early registry and manifest requests
+
+Run of 2026-12-03, same method and machine. On a deep link to a remote's route the shell's entry
+(`apps/shell/src/remotes/registryRequest.ts`) now requests `registry.json` and the remote's
+`mf-manifest.json` while the shell's chunks are still loading; before, both waited for them. The
+measurement server now sends the same `Cache-Control` as nginx (`immutable` for `/remotes/`): the
+manifest is warmed through the HTTP cache. A cold-cache run before the change, with the new
+headers, gave the same numbers as the table above (`/catalog` LCP 2448, `/developer` 2248).
+
+| Route        | FCP  | registry.json | **LCP** | LCP before | Difference |
+| ------------ | ---- | ------------- | ------- | ---------- | ---------- |
+| `/` (shell)  | 1440 | —             | 1440    | 1408       | +32        |
+| `/catalog`   | 1424 | 629           | 2224    | 2464       | **−240**   |
+| `/developer` | 1432 | 629           | 2008    | 2252       | **−244**   |
+
+- The two round trips (about 150 ms each here) no longer add to the chain. The manifest is fetched
+  once: the MF runtime's own request is served from the cache (0 bytes transferred).
+- FCP is 20–32 ms higher than in the run of 2026-12-02 on every route, `/` included, which makes
+  no early requests: most likely variation between runs, not a cost of the change.
+- The remote's code is deliberately not preloaded: unlike these two files (about 1 KB each) it
+  would compete with the shell's chunks for bandwidth and could delay FCP.
+- The public demo has not been measured with this change yet.
+
 ## Next steps suggested by the numbers
 
 Not done yet; each would need its own measurement:
 
-- **Shorten the chain**: start fetching `registry.json` and the route's API data in parallel
-  with the remote (e.g. a route loader that requests both), or `preload` the registry from
-  `index.html`.
+- **Shorten the chain further**: request the route's API data in parallel with the remote's code.
+  The registry and manifest part is done (above).
 - **Prefetch remotes on intent**: load a remote's manifest and entry when the user hovers or
   focuses its menu link.
 - **The demo's API**: `/api` is the last step on the demo; the Durable Object is in one location,
