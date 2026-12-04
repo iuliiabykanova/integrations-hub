@@ -118,12 +118,44 @@ The public demo after the change (2026-12-04, commit of #37, same throttling, on
 - Still above the 2.5 s "good" LCP threshold on the demo: the next step is the API request, the
   last one in the chain (see below).
 
+## After: the catalog's API request in parallel with its code
+
+Run of 2026-12-04, same method, `/catalog` only, median of 5, both builds in one session. The
+catalog exposes a second, tiny module, `catalog/prefetch`, without React or i18next; the shell
+loads it in parallel with the page (`prefetchRemoteData`), and it starts `GET /api/services`.
+The page then takes that response instead of requesting after it renders. The "before" column
+is the same shell with a catalog built without `./prefetch`, which is also what the shell meets
+until the new catalog is released.
+
+| `/catalog`                | Before | After    |
+| ------------------------- | ------ | -------- |
+| remoteEntry.js            | 1831   | 1902     |
+| `/api/services` start     | 2044   | 1922     |
+| `/api/services` end       | 2202   | 2081     |
+| shared modules ready[^ls] | 2015   | 2103     |
+| **LCP**                   | 2220   | **2148** |
+
+[^ls]: the catalog's `loadShare` chunk, where the remote takes React and i18next from the shell.
+
+- The request starts right after `remoteEntry.js` instead of after the first render, about
+  120 ms earlier, but **LCP improved by only 72 ms**: now the request is no longer last. The
+  page waits for the catalog's `loadShare` chunk, which is requested only after
+  `remoteEntry.js`, and two more small chunks (`prefetch`, `servicesRequest`) share the
+  connection, so `remoteEntry.js` itself arrived about 70 ms later.
+- The gain grows with the API's latency, up to the gap between `remoteEntry.js` and the
+  first render (about 200 ms here): the local mock API answers in about 160 ms on this
+  throttled connection, the demo's is slower. The demo has not been measured with this change.
+- With a catalog version that has no `./prefetch`, the page loads as before, without errors in
+  the console.
+- What is left of the chain is the remote's own code: `remoteEntry.js` → `loadShare` → the page.
+
 ## Next steps suggested by the numbers
 
 Not done yet; each would need its own measurement:
 
-- **Shorten the chain further**: request the route's API data in parallel with the remote's code.
-  The registry and manifest part is done (above).
+- **Shorten the chain further**: the registry, the manifest and the catalog's API request are
+  done (above); what remains is `remoteEntry.js` → `loadShare` → the page, sequential inside the
+  Module Federation runtime.
 - **Prefetch remotes on intent**: load a remote's manifest and entry when the user hovers or
   focuses its menu link.
 - **The demo's API**: `/api` is the last step on the demo; the Durable Object is in one location,
