@@ -94,8 +94,9 @@ browser which catalog version is live after a deploy and after a rollback
 step of a user journey and LCP of remote routes on a throttled connection
 ([results and method](docs/measurements.md)). In short: sharing makes the shell 13 KB (gzip)
 heavier and every remote route about 25 % lighter, but its main reason is correctness: without
-the singletons the remotes do not work. About 1 s of a remote route's LCP is the sequential chain
-registry → manifest → remoteEntry → modules → API.
+the singletons the remotes do not work. Requesting the registry and the manifest early, in parallel
+with the shell's chunks, cut the LCP of remote routes by about 240 ms (2.46 → 2.22 s on
+`/catalog`).
 
 ## How remotes are loaded
 
@@ -103,7 +104,9 @@ registry → manifest → remoteEntry → modules → API.
   the URL of its `mf-manifest.json`; changing that URL redeploys or rolls back a remote
   without rebuilding the shell.
 - The first visit to a remote route fetches the registry, registers the remotes with the
-  Module Federation runtime and loads the exposed page (`catalog/CatalogPage`).
+  Module Federation runtime and loads the exposed page (`catalog/CatalogPage`). On a deep link
+  to such a route the shell's entry requests the registry and the remote's manifest early, while
+  the shell's own chunks are still loading.
 - `packages/mf-shared` is the one list of shared singletons (react, react-dom, i18next,
   react-i18next) for both Webpack and Vite. Apps pin exact versions; the federation contract
   only requires the same major (`requiredVersion: ^<major>.0.0`).

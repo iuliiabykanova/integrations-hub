@@ -1,10 +1,10 @@
 import { registerRemotes } from '@module-federation/enhanced/runtime';
 import i18n from '../i18n';
 import { RemoteLoadError } from './RemoteLoadError';
+import { requestRegistry } from './registryRequest';
 
 // Remotes are not known at build time. The shell reads them from registry.json at runtime,
 // so a remote can be redeployed or rolled back by editing one file, without a shell release.
-const REGISTRY_URL = '/registry.json';
 
 export interface RemoteDefinition {
   /** Federation name of the remote, the first segment of a remote module id. */
@@ -30,7 +30,7 @@ function isRemoteRegistry(value: unknown): value is RemoteRegistry {
 }
 
 async function fetchRegistry(): Promise<RemoteRegistry> {
-  const response = await fetch(REGISTRY_URL, { cache: 'no-store' });
+  const response = await requestRegistry();
   if (!response.ok) {
     throw new Error(i18n.t('errors.registryRequest', { status: response.status }));
   }

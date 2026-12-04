@@ -79,6 +79,14 @@ const TYPES: Record<string, string> = {
   '.json': 'application/json',
 };
 
+/** The same caching rules as infra/nginx/default.conf. */
+function cacheControl(pathname: string): string {
+  if (pathname === '/registry.json') return 'no-store';
+  return /^\/(remotes|chunks)\//.test(pathname)
+    ? 'public, max-age=31536000, immutable'
+    : 'no-cache';
+}
+
 function serve(site: string): Promise<http.Server> {
   const api = buildApp();
   const server = http.createServer(async (req, res) => {
@@ -110,7 +118,7 @@ function serve(site: string): Promise<http.Server> {
     res.writeHead(200, {
       'Content-Type': type,
       'Content-Encoding': 'gzip',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': cacheControl(url.pathname),
     });
     res.end(body);
   });
