@@ -96,10 +96,27 @@ headers, gave the same numbers as the table above (`/catalog` LCP 2448, `/develo
 - The two round trips (about 150 ms each here) no longer add to the chain. The manifest is fetched
   once: the MF runtime's own request is served from the cache (0 bytes transferred).
 - FCP is 20–32 ms higher than in the run of 2026-12-02 on every route, `/` included, which makes
-  no early requests: most likely variation between runs, not a cost of the change.
+  no early requests: most likely variation between runs, not a cost of the change. A repeat run
+  on 2026-12-04 gave FCP 1416–1420 ms on all three routes and LCP 2212 (`/catalog`) and 1992
+  (`/developer`).
 - The remote's code is deliberately not preloaded: unlike these two files (about 1 KB each) it
   would compete with the shell's chunks for bandwidth and could delay FCP.
-- The public demo has not been measured with this change yet.
+
+The public demo after the change (2026-12-04, commit of #37, same throttling, one location):
+
+| Route        | FCP  | registry.json | **LCP** | LCP before | LCP − FCP | LCP − FCP before |
+| ------------ | ---- | ------------- | ------- | ---------- | --------- | ---------------- |
+| `/catalog`   | 2060 | 1244          | 3064    | 3636       | **1004**  | 1668             |
+| `/developer` | 2216 | 1400          | 2884    | 2812       | **668**   | 944              |
+
+- On the demo the network varies more than locally: FCP of `/developer` is 348 ms higher than on
+  2026-12-02, although what the shell does before its first paint barely changed (+0.3 KB in
+  `main.js`; locally FCP stayed the same). So the raw LCP of `/developer` is a little worse,
+  while the part after the first paint, where the remote's chain is, is 276 ms shorter. On
+  `/catalog` both are better.
+- `registry.json` arrives about 1 s earlier than before (1244 vs 2195 ms on `/catalog`).
+- Still above the 2.5 s "good" LCP threshold on the demo: the next step is the API request, the
+  last one in the chain (see below).
 
 ## Next steps suggested by the numbers
 
