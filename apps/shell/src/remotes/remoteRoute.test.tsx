@@ -4,19 +4,22 @@ import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '../i18n';
 import { loadRemoteComponent } from './loadRemoteComponent';
+import { prefetchRemoteData } from './prefetchRemoteData';
 import { RemoteLoadError, type RemoteLoadErrorReason } from './RemoteLoadError';
 import { remoteRoute } from './remoteRoute';
 
 // Only the network part is replaced; the route, its boundary and RemotePage are real.
 vi.mock('./loadRemoteComponent', () => ({ loadRemoteComponent: vi.fn() }));
+vi.mock('./prefetchRemoteData', () => ({ prefetchRemoteData: vi.fn() }));
 
 const ID = 'catalog/CatalogPage';
 const loadMock = vi.mocked(loadRemoteComponent);
+const prefetchMock = vi.mocked(prefetchRemoteData);
 const RemoteCatalog = () => <p>Remote catalog</p>;
 const failure = (reason: RemoteLoadErrorReason) =>
   new RemoteLoadError(`load ${reason}`, reason, ID);
 
-function renderShell() {
+function renderShell(options?: Parameters<typeof remoteRoute>[1]) {
   const router = createMemoryRouter(
     [
       {
@@ -28,7 +31,7 @@ function renderShell() {
           </>
         ),
         HydrateFallback: () => null,
-        children: [{ path: 'catalog', ...remoteRoute(ID) }],
+        children: [{ path: 'catalog', ...remoteRoute(ID, options) }],
       },
     ],
     { initialEntries: ['/catalog'] },
@@ -44,6 +47,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   loadMock.mockReset();
+  prefetchMock.mockReset();
 });
 
 afterEach(() => {
@@ -58,6 +62,20 @@ describe('remoteRoute', () => {
 
     expect(await screen.findByText('Remote catalog')).toBeTruthy();
     expect(loadMock).toHaveBeenCalledWith(ID);
+    expect(prefetchMock).not.toHaveBeenCalled();
+  });
+
+  it('starts the remote prefetch module before waiting for the page', async () => {
+    loadMock.mockImplementation(async () => {
+      // The page is still loading, the prefetch is already on its way.
+      expect(prefetchMock).toHaveBeenCalledWith('catalog/prefetch');
+      return RemoteCatalog;
+    });
+
+    renderShell({ prefetch: 'catalog/prefetch' });
+
+    expect(await screen.findByText('Remote catalog')).toBeTruthy();
+    expect(prefetchMock).toHaveBeenCalledOnce();
   });
 
   it.each(['unavailable', 'timeout'] as const)(

@@ -12,7 +12,8 @@ export type ServicesState =
  *
  * Plain fetch + state: the catalog makes one read-only request, which does not justify a data
  * library. The request is aborted when the page unmounts (or when StrictMode re-runs the
- * effect in dev), so a late response never updates a page that is gone.
+ * effect in dev), so a late response never updates a page that is gone. A prefetched response
+ * (`catalog/prefetch`) cannot be aborted, so a result after the cleanup is ignored as well.
  */
 export function useServices() {
   const [state, setState] = useState<ServicesState>({ status: 'loading' });
@@ -22,7 +23,10 @@ export function useServices() {
   useEffect(() => {
     const controller = new AbortController();
     fetchServices(controller.signal).then(
-      (services) => setState({ status: 'success', services }),
+      (services) => {
+        if (controller.signal.aborted) return;
+        setState({ status: 'success', services });
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return;
         setState({

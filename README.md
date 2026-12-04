@@ -106,7 +106,9 @@ with the shell's chunks, cut the LCP of remote routes by about 240 ms (2.46 → 
 - The first visit to a remote route fetches the registry, registers the remotes with the
   Module Federation runtime and loads the exposed page (`catalog/CatalogPage`). On a deep link
   to such a route the shell's entry requests the registry and the remote's manifest early, while
-  the shell's own chunks are still loading.
+  the shell's own chunks are still loading. A remote can also expose a small prefetch module
+  (`catalog/prefetch`) that the shell loads in parallel with the page: it starts the page's API
+  request while the page's code is still loading. What to request stays the remote's business.
 - `packages/mf-shared` is the one list of shared singletons (react, react-dom, i18next,
   react-i18next) for both Webpack and Vite. Apps pin exact versions; the federation contract
   only requires the same major (`requiredVersion: ^<major>.0.0`). Why these and no others:
