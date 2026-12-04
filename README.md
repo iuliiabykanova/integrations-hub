@@ -165,17 +165,18 @@ Checks (the same ones CI runs): `pnpm lint`, `pnpm format:check`, `pnpm typechec
 ```
 integrations-hub/
 ├─ apps/
-│  ├─ shell/              # host app: routing, layout, runtime remote loading   (in progress)
-│  ├─ catalog/            # Vite remote: services showcase                      (in progress)
-│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (in progress)
-│  └─ mock-api/           # Fastify mock backend, in-memory data                (in progress)
+│  ├─ shell/              # host app: routing, layout, runtime remote loading
+│  ├─ catalog/            # Vite remote: services showcase
+│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)
+│  └─ mock-api/           # Fastify mock backend, in-memory data
 ├─ packages/
-│  ├─ contracts/          # API types only, no runtime code                     (in progress)
-│  ├─ event-bus/          # typed events between remotes, over window events    (in progress)
+│  ├─ contracts/          # API types only, no runtime code
+│  ├─ event-bus/          # typed events between remotes, over window events
 │  └─ mf-shared/          # single source of truth for shared deps
-├─ infra/                 # registry.json; nginx, Docker                        (in progress)
-├─ e2e/                   # Playwright scenarios                                (in progress)
+├─ infra/                 # registry.json; nginx, Docker; cloudflare/: the public demo's Worker
+├─ e2e/                   # Playwright scenarios; measure/: bundle size and LCP
 └─ docs/
-   ├─ adr/                # architecture decision records                       (in progress)
+   ├─ adr/                # architecture decision records
+   ├─ measurements.md     # shared vs not shared, LCP of remote routes
    └─ pitfalls.md         # traps met along the way: cause, fix, upstream status
 ```
