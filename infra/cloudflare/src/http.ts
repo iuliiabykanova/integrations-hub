@@ -26,9 +26,14 @@ export function apiError(status: number, code: ApiErrorCode, message: string): R
   return json(body, status);
 }
 
+/** A 404 that the browser never keeps: the file may appear later (docs/pitfalls.md #26). */
 export function notFound(): Response {
   return new Response('Not found', {
     status: 404,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8', ...SECURITY_HEADERS },
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...SECURITY_HEADERS,
+    },
   });
 }

@@ -36,6 +36,7 @@ describe('serveRemoteFile', () => {
     const response = await serveRemoteFile(path, releases().asKv());
 
     expect(response.status).toBe(404);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(await response.text()).not.toContain('id="root"');
   });
 });
