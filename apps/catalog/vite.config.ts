@@ -20,6 +20,8 @@ export default defineConfig({
       manifest: true,
       exposes: {
         './CatalogPage': './src/exposes/CatalogPage.ts',
+        // Starts the page's API request in parallel with loading the page (no React inside).
+        './prefetch': './src/exposes/prefetch.ts',
       },
       // The same singleton list and version policy as the shell (packages/mf-shared).
       shared: createSharedConfig(pkg.dependencies),
