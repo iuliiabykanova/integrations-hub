@@ -39,6 +39,7 @@ Each entry:
 | 23  | Public demo       | Tests right after `wrangler deploy` can still reach the previous version | no               |
 | 24  | Testing           | Playwright's `networkidle` does not wait for a client-side navigation    | no               |
 | 25  | Module Federation | `ws` alert from MF's dts-plugin: exact pin, no patched MF release        | report candidate |
+| 26  | Production setup  | A 404 sent as `immutable` stays cached after the file appears            | no               |
 
 ## Routing
 
@@ -154,7 +155,8 @@ Each entry:
   checked. `@module-federation/runtime-core` 2.9.2 drops a failed manifest from
   `manifestLoading` (`plugins/snapshot/SnapshotHandler.js:184`) and a failed remote entry from
   `globalLoading` (`utils/load.js:240`). A plain second `loadRemote()` refetches.
-- **Fix**: none needed; `apps/shell/src/remotes/resilience.ts` just retries.
+- **Fix**: none needed; `apps/shell/src/remotes/resilience.ts` just retries. This holds only if
+  the server does not let the browser cache the error: see #26.
 - **Upstream**: no.
 
 ### 4. A load timeout does not cancel the download
@@ -256,6 +258,30 @@ Each entry:
   by `app.test.ts` ("a number instead of a string", "an unknown field"). Coercion is handy for
   querystrings (`?limit=10`); routes that need it should then declare numeric params explicitly.
 - **Upstream**: no (documented default).
+
+## Production setup
+
+### 26. A 404 sent as `immutable` stays cached after the file appears
+
+- **Symptom**: checked in Chrome 158 against the production layout (shell and catalog builds,
+  `/remotes/catalog/<version>/`) with nginx's headers: while the catalog's `mf-manifest.json` was
+  a 404, the shell showed its fallback, as it should. Once the file was there, "Try again" and a
+  reload still showed the fallback, and the server saw no new request for the manifest. Of the
+  four requests of the first load (the early request and three attempts) only the first reached
+  the server; the rest came from the cache. A new browser profile got the page.
+- **Cause**: `add_header Cache-Control "public, max-age=31536000, immutable" always` on
+  `/remotes/` and on hashed shell chunks in `infra/nginx/default.conf`. `always` adds the header
+  to every status, 404 included, and a 404 with explicit freshness is cacheable (RFC 9111). So a
+  user who once met a missing file kept the 404 for a year. How it could happen: a remote or
+  shell file requested before it is published, or a release removed and published again. The
+  Worker of the public demo was not affected: its 404 had no `Cache-Control` and no
+  `Last-Modified`, so nothing to cache heuristically (same result as `no-store` in the check).
+- **Fix**: a `map $status` in `default.conf`: the immutable header for 200, 206 and 304 only,
+  `no-store` for everything else. The Worker's `notFound()` sends `no-store` explicitly too. The
+  smoke test (`infra/scripts/smoke.mjs`) checks that a missing remote version and a missing shell
+  chunk are not cached, for both targets. Retried in Chrome with `no-store` and without the
+  header: one request per attempt, "Try again" and a reload show the page.
+- **Upstream**: no (our configuration; `always` is documented).
 
 ## Public demo (Cloudflare)
 

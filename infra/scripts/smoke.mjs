@@ -132,11 +132,22 @@ check(
   missingRemote.status === 404 && !missingRemote.body.includes('id="root"'),
   `${missingRemote.status}`,
 );
+// A cached 404 would outlive the file's arrival: retries and reloads would never reach the
+// server again (docs/pitfalls.md #26).
+check(
+  'a missing remote version is not cached',
+  header(missingRemote, 'cache-control') === 'no-store',
+  header(missingRemote, 'cache-control'),
+);
 // Workers' single-page-application mode answers every unknown static path with index.html;
 // remote files above are served by the Worker and still get real 404s.
 if (target !== 'workers') {
   const missingFile = await get('/chunks/no-such-chunk.0123456789abcdef0123.js');
-  check('a missing shell chunk is a 404', missingFile.status === 404, `${missingFile.status}`);
+  check(
+    'a missing shell chunk is a 404, not cached',
+    missingFile.status === 404 && header(missingFile, 'cache-control') === 'no-store',
+    `${missingFile.status} ${header(missingFile, 'cache-control')}`,
+  );
 }
 
 // The API through the same origin.
