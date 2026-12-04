@@ -110,7 +110,8 @@ with the shell's chunks, cut the LCP of remote routes by about 240 ms (2.46 → 
 - `packages/mf-shared` is the one list of shared singletons (react, react-dom, i18next,
   react-i18next) for both Webpack and Vite. Apps pin exact versions; the federation contract
   only requires the same major (`requiredVersion: ^<major>.0.0`). Why these and no others:
-  [ADR 0005](docs/adr/0005-shared-dependencies.md).
+  [ADR 0005](docs/adr/0005-shared-dependencies.md). `pnpm test` fails if the apps' versions of a
+  shared package differ.
 - Remotes call the API on a relative `/api` URL. On the shell's page that is the shell's
   origin, standalone it is the remote's own; every dev server proxies `/api` to
   `apps/mock-api` (:3003), as nginx will in production. No API URL is built into a bundle,
@@ -164,17 +165,18 @@ Checks (the same ones CI runs): `pnpm lint`, `pnpm format:check`, `pnpm typechec
 ```
 integrations-hub/
 ├─ apps/
-│  ├─ shell/              # host app: routing, layout, runtime remote loading   (in progress)
-│  ├─ catalog/            # Vite remote: services showcase                      (in progress)
-│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)     (in progress)
-│  └─ mock-api/           # Fastify mock backend, in-memory data                (in progress)
+│  ├─ shell/              # host app: routing, layout, runtime remote loading
+│  ├─ catalog/            # Vite remote: services showcase
+│  ├─ developer-portal/   # Webpack remote: API keys, usage (Redux Toolkit)
+│  └─ mock-api/           # Fastify mock backend, in-memory data
 ├─ packages/
-│  ├─ contracts/          # API types only, no runtime code                     (in progress)
-│  ├─ event-bus/          # typed events between remotes, over window events    (in progress)
+│  ├─ contracts/          # API types only, no runtime code
+│  ├─ event-bus/          # typed events between remotes, over window events
 │  └─ mf-shared/          # single source of truth for shared deps
-├─ infra/                 # registry.json; nginx, Docker                        (in progress)
-├─ e2e/                   # Playwright scenarios                                (in progress)
+├─ infra/                 # registry.json; nginx, Docker; cloudflare/: the public demo's Worker
+├─ e2e/                   # Playwright scenarios; measure/: bundle size and LCP
 └─ docs/
-   ├─ adr/                # architecture decision records                       (in progress)
+   ├─ adr/                # architecture decision records
+   ├─ measurements.md     # shared vs not shared, LCP of remote routes
    └─ pitfalls.md         # traps met along the way: cause, fix, upstream status
 ```

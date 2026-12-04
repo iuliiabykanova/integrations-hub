@@ -46,8 +46,9 @@ Two questions:
 7. **Shared modules are loaded asynchronously** (not `eager`). Every app's entry is a dynamic
    `import('./bootstrap')`, the async boundary where the runtime negotiates shared modules
    before any code uses them.
-8. **All apps keep the same versions of shared packages** (a convention in `CLAUDE.md`, checked
-   in review, not by a tool).
+8. **All apps keep the same versions of shared packages.** `pnpm test` (and so CI) fails
+   otherwise: `packages/mf-shared/versions.test.js` compares them in every app that uses
+   `mf-shared` and names the package and the versions that differ.
 
 ## Consequences
 
@@ -71,8 +72,8 @@ Two questions:
   loads the entries of all remotes known at start-up to compare versions
   (`runtime-core` 2.9.3, `shared/index.js`, line 321). The shell knows no remotes until it reads
   the registry, so its start does not wait for them, and a down remote cannot delay it.
-- Gaps: equal versions across apps are a convention without a check in CI, and the major-mismatch
-  path (decision 5) is known from the source only.
+- Gap: the major-mismatch path (decision 5) is known from the source only. (The second gap,
+  equal versions as a convention without a check, was closed by `versions.test.js`.)
 
 ## Alternatives considered
 
@@ -83,8 +84,9 @@ Two questions:
   minor upgrade of any of them would need all apps to agree.
 - **`strictVersion: true`.** A mismatch would fail loudly instead of a warning. Not taken: the
   remote would be unavailable even when the new major would have worked, and the runtime error
-  would be retried and shown as "unavailable", not as a broken contract. Worth revisiting
-  together with a CI check of versions across apps.
+  would be retried and shown as "unavailable", not as a broken contract. Equal versions across
+  apps are checked in CI (decision 8), so a mismatch can only come from releasing apps built
+  from different commits.
 - **`requiredVersion` equal to the exact pinned version.** Every patch release of React in one
   app would trigger warnings in all the others; the exact pins already keep builds reproducible.
 - **Externals / import maps** (one React from a CDN for all apps). Works across bundlers, but

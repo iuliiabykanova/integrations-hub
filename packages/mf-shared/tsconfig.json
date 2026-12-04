@@ -5,5 +5,5 @@
     "checkJs": true,
     "types": []
   },
-  "include": ["index.js"]
+  "include": ["index.js", "versions.js"]
 }
