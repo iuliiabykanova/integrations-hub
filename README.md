@@ -129,7 +129,8 @@ with the shell's chunks, cut the LCP of remote routes by about 240 ms (2.46 → 
 
 ## When a remote fails
 
-A broken remote must not take the shell down with it.
+A broken remote must not take the shell down with it
+([ADR 0004](docs/adr/0004-remote-failure-handling.md)).
 
 - **Timeout and retry.** Each load attempt (registry + remote entry + exposed module) is
   limited to 8 s. Temporary failures (network, server down, timeout) are retried twice, after
@@ -144,6 +145,9 @@ A broken remote must not take the shell down with it.
   the failed download from its cache.
 - **Shell errors.** An error in the shell itself is caught by the root error page, which
   offers a full page reload.
+- **Errors are never cached.** Remote files are cached for a year as `immutable`, but a 404
+  is sent with `no-store`: otherwise the browser would keep it after the file appears, and
+  neither retries nor a reload would reach the server again.
 
 The remote is loaded in a `loader`, not in `lazy`: in react-router 8.5.1 a route whose `lazy`
 rejected keeps it and is left out of rendering together with its error boundary, so the user
