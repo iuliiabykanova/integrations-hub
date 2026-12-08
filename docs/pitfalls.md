@@ -40,6 +40,7 @@ Each entry:
 | 24  | Testing           | Playwright's `networkidle` does not wait for a client-side navigation    | no               |
 | 25  | Module Federation | `ws` alert from MF's dts-plugin: exact pin, no patched MF release        | report candidate |
 | 26  | Production setup  | A 404 sent as `immutable` stays cached after the file appears            | no               |
+| 27  | Public demo       | In a shallow clone, `git log -- <path>` names the newest commit          | no               |
 
 ## Routing
 
@@ -284,6 +285,21 @@ Each entry:
 - **Upstream**: no (our configuration; `always` is documented).
 
 ## Public demo (Cloudflare)
+
+### 27. In a shallow clone, `git log -- <path>` names the newest commit
+
+- **Symptom**: checked with git 2.50.1 while writing the automatic remote release (ADR 0006),
+  before it ran in CI. In a full clone `git log -1 --format=%h -- apps/catalog` gave `739a7e7`,
+  the last commit that changed the catalog. In a `git clone --depth 1` of the same commit it
+  gave `a890519`, the checked-out commit, which only changed `docs/`. A remote's automatic
+  version is that commit, so every run would see every remote as changed and release it.
+- **Cause**: a shallow clone has no parents for its oldest commit, so git compares it with an
+  empty tree: that commit "adds" every file and matches any path. `actions/checkout` clones with
+  `fetch-depth: 1` by default.
+- **Fix**: `deploy-demo.yml` checks out with `fetch-depth: 0`, and
+  `infra/cloudflare/scripts/remote-version.mjs` refuses a shallow clone
+  (`git rev-parse --is-shallow-repository`), covered by `remote-version.test.mjs`.
+- **Upstream**: no (how shallow history works).
 
 ### 23. Tests right after `wrangler deploy` can still reach the previous version
 

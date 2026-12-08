@@ -2,8 +2,10 @@ name: Deploy demo
 
 # The public demo on Cloudflare Workers (docs/adr/0002-public-demo-on-cloudflare.md).
 # Runs for a commit on main once the Docker workflow (build, smoke, e2e, deploy scenario)
-# passed for it, or by hand. Deploys the shell; remotes are released separately
-# (release-remote.yml, switch-versions.yml), except on the very first deploy.
+# passed for it, or by hand. Deploys the shell, then releases every remote whose sources
+# changed and makes it live (docs/adr/0006-automatic-remote-releases.md); if the checks then
+# fail, the remotes are switched back. release-remote.yml and switch-versions.yml stay for
+# releases and rollbacks by hand.
 
 on:
   workflow_run:
@@ -29,12 +31,15 @@ jobs:
     name: Deploy the shell and check the demo
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
           # The commit the Docker workflow tested, not whatever main points to by now.
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The whole history: a remote's version is the last commit that changed it, and a
+          # shallow clone would make every remote look changed (docs/pitfalls.md #27).
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
 
@@ -89,6 +94,19 @@ jobs:
       - name: First release of the remotes (only if none is live yet)
         run: infra/cloudflare/scripts/bootstrap.sh
 
+      # Before the checks, so that a change to the shell and a remote together is tested as
+      # one. Outputs `previous` and `switched`: name=version pairs.
+      - name: Release the changed remotes
+        id: remotes
+        run: infra/cloudflare/scripts/auto-release.sh
+
+      - name: Wait for the new remote versions
+        if: steps.remotes.outputs.switched != ''
+        run: infra/cloudflare/scripts/wait-live.sh "$DEMO_URL" $SWITCHED
+        env:
+          DEMO_URL: ${{ steps.deploy.outputs.url }}
+          SWITCHED: ${{ steps.remotes.outputs.switched }}
+
       - name: Smoke test
         run: node infra/scripts/smoke.mjs "$DEMO_URL"
         env:
@@ -100,6 +118,15 @@ jobs:
         env:
           E2E_BASE_URL: ${{ steps.deploy.outputs.url }}
 
+      - name: The browser runs the new catalog
+        if: contains(steps.remotes.outputs.switched, 'catalog=')
+        run: |
+          catalog=$(printf '%s\n' $SWITCHED | sed -n 's/^catalog=//p')
+          EXPECT_CATALOG_VERSION="$catalog" pnpm e2e live-version
+        env:
+          E2E_BASE_URL: ${{ steps.deploy.outputs.url }}
+          SWITCHED: ${{ steps.remotes.outputs.switched }}
+
       - name: Playwright traces
         if: failure()
         uses: actions/upload-artifact@v7
@@ -107,3 +134,17 @@ jobs:
           name: playwright-traces-demo
           path: e2e/test-results/
           if-no-files-found: ignore
+
+      # Any failure after the switch (or during it) puts the previous versions back. The
+      # versions switched away from are marked, so the next run does not release them again.
+      # The shell is not rolled back automatically (by hand: `wrangler rollback`); if the shell
+      # broke the checks, the remotes go back as well, which is safe, only unnecessary.
+      - name: Roll back the remotes
+        if: failure() && steps.remotes.outputs.previous != ''
+        run: |
+          infra/cloudflare/scripts/switch.sh $PREVIOUS
+          infra/cloudflare/scripts/wait-live.sh "$DEMO_URL" $PREVIOUS
+          echo "::error title=Remote release::the checks failed; switched back to $PREVIOUS"
+        env:
+          DEMO_URL: ${{ steps.deploy.outputs.url }}
+          PREVIOUS: ${{ steps.remotes.outputs.previous }}

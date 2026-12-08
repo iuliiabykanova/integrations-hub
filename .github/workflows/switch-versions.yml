@@ -3,6 +3,8 @@ name: Switch remote versions
 # Deploy or roll back remotes on the demo by switching the registry
 # (Actions -> Switch remote versions -> Run workflow), e.g. "catalog=1.1.0" to deploy and
 # "catalog=1.0.0" to roll back. Only published versions are accepted. Nothing is rebuilt.
+# A version switched away from is not brought back by the automatic release in deploy-demo.yml
+# (docs/adr/0006-automatic-remote-releases.md): a rollback here stays until the next change.
 
 on:
   workflow_dispatch:
@@ -54,11 +56,7 @@ jobs:
       - name: Check the live versions
         if: env.DEMO_URL != ''
         run: |
-          for attempt in $(seq 1 24); do
-            if BASE_URL="$DEMO_URL" node infra/scripts/expect-live.mjs $VERSIONS; then break; fi
-            if [ "$attempt" = 24 ]; then exit 1; fi
-            sleep 5
-          done
+          infra/cloudflare/scripts/wait-live.sh "$DEMO_URL" $VERSIONS
           catalog=$(printf '%s\n' $VERSIONS | sed -n 's/^catalog=//p')
           if [ -n "$catalog" ]; then
             EXPECT_CATALOG_VERSION="$catalog" E2E_BASE_URL="$DEMO_URL" pnpm e2e live-version
