@@ -5,6 +5,8 @@ import { IMMUTABLE, SECURITY_HEADERS, json, notFound } from './http.ts';
 // (docs/adr/0001-versioned-remote-releases.md).
 //   remotes/<name>/<version>/<file>   one KV entry per file, content type in its metadata
 //   registry.json                     which version of each remote is live
+//   switched-away/<name>/<version>    not served: versions the automatic release must not bring
+//                                     back (infra/cloudflare/scripts/switch.sh, ADR 0006)
 
 type Releases = Pick<KVNamespace, 'get' | 'getWithMetadata'>;
 

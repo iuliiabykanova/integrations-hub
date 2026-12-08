@@ -64,13 +64,18 @@ implementation of the mock API's contract with its keys in a Durable Object, all
 (`infra/cloudflare`). The URL is
 printed in the summary of the "Deploy demo" workflow run.
 
-- **Shell**: deployed by `.github/workflows/deploy-demo.yml` after the Docker workflow passed
-  on `main`, then smoke-tested and e2e-tested on the demo. The first deploy also publishes
-  1.0.0 of both remotes and makes it live.
-- **Release a remote**: Actions → "Release remote" (remote, version). Published, not live yet.
-- **Deploy or roll back**: Actions → "Switch remote versions", e.g. `catalog=1.1.0`, then
-  `catalog=1.0.0`. Only published versions are accepted; nothing is rebuilt. A switch reaches
-  every location within about a minute (KV), and the workflow checks it in a browser.
+- **Every commit on `main`**: `.github/workflows/deploy-demo.yml` runs after the Docker
+  workflow passed. It deploys the shell, then releases each remote whose sources changed and
+  makes it live, then runs the smoke and e2e tests on the demo; if they fail, the remotes go back
+  to their previous versions. An automatic version is the commit that last changed the remote,
+  e.g. `/remotes/catalog/739a7e73bebc/` ([ADR 0006](docs/adr/0006-automatic-remote-releases.md)).
+- **Release a remote by hand**: Actions → "Release remote" (remote, version). Published, not
+  live yet.
+- **Deploy or roll back by hand**: Actions → "Switch remote versions", e.g. `catalog=1.1.0`,
+  then `catalog=1.0.0`. Only published versions are accepted; nothing is rebuilt. A switch
+  reaches every location within about a minute (KV), and the workflow checks it in a browser.
+  A version switched away from is not brought back automatically: a rollback holds until the
+  remote changes again.
 
 ## End-to-end tests
 

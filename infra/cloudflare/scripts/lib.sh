@@ -47,6 +47,18 @@ kv_get_json() {
   ' > "$2"
 }
 
+# registry_version <registry file> <name>: the version the registry points a remote at, or
+# nothing.
+registry_version() {
+  node -e '
+    const fs = require("node:fs");
+    const [file, name] = process.argv.slice(1);
+    const remotes = fs.existsSync(file) ? (JSON.parse(fs.readFileSync(file, "utf8")).remotes ?? []) : [];
+    const entry = remotes.find((r) => r.name === name)?.entry ?? "";
+    console.log(/^\/remotes\/[^/]+\/([^/]+)\/mf-manifest\.json$/.exec(entry)?.[1] ?? "");
+  ' "$1" "$2"
+}
+
 # Remote federation name -> folder under /remotes/ (as in infra/scripts/registry.mjs).
 folder_of() {
   case "$1" in
