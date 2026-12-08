@@ -41,6 +41,8 @@ Each entry:
 | 25  | Module Federation | `ws` alert from MF's dts-plugin: exact pin, no patched MF release        | report candidate |
 | 26  | Production setup  | A 404 sent as `immutable` stays cached after the file appears            | no               |
 | 27  | Public demo       | In a shallow clone, `git log -- <path>` names the newest commit          | no               |
+| 28  | Module Federation | Fast Refresh of a Vite remote in a Webpack host: accepted, not rendered  | no               |
+| 29  | Module Federation | In dev, a Vite remote loads its own `react-dom` next to the host's       | unverified       |
 
 ## Routing
 
@@ -76,6 +78,46 @@ Each entry:
   client data in data mode.
 
 ## Module Federation
+
+### 29. In dev, a Vite remote loads its own `react-dom` next to the host's
+
+- **Symptom**: checked with `@module-federation/vite` 1.23.11, Vite 8.3.5, React 19.3.1. On
+  the shell's `/catalog` in `pnpm dev`, two copies of `react-dom` 19.3.1 registered in the
+  React DevTools hook: the shell's (Webpack) and one from the catalog's Vite prebundle
+  (`/node_modules/.vite/deps/react-dom_profiling.js`, requested by the catalog's
+  `remoteEntry.js` through its `localSharedImportMap`). The page renders with the shell's copy
+  and works. On the production build (the public demo) only one copy registers.
+- **Cause**: in `serve` the plugin adds the common subpaths of a shared package as shares of
+  their own, with the remote as provider, including `react-dom/profiling`
+  (`lib/index.js`, around lines 12515-12545; comment at line 472). The shell does not share
+  `react-dom/profiling`, so the catalog's own copy is the only provider. Why the module is
+  executed at load time and not only on use: unverified (seen in the network initiators, not
+  traced in the source).
+- **Fix**: none; development only, harmless so far. React DevTools would list two renderers.
+- **Upstream**: unverified (may be intended for dev).
+
+### 28. Fast Refresh of a Vite remote inside a Webpack host is accepted but not rendered
+
+- **Symptom**: checked with `@vitejs/plugin-react` 6.2.1, Vite 8.3.5, React 19.3.1, Chrome
+  158 without extensions. On the shell's `/catalog` in `pnpm dev`, editing the catalog's CSS
+  module or a component: Vite's client logged `[vite] hot updated: …`, the browser fetched and
+  ran the new module, and nothing changed on screen, no reload, no error. On the catalog's own
+  page (:3001) the same edits applied.
+- **Cause**: the remote's Fast Refresh runtime finds React renderers through
+  `__REACT_DEVTOOLS_GLOBAL_HOOK__` (`injectIntoGlobalHook`, `dist/refresh-runtime.js`, lines
+  345-398): it reads `hook.renderers` and wraps `hook.inject`. react-dom registers in the hook
+  when it loads, only if the hook exists. On the shell's page react-dom is the shell's and loads
+  before any remote code, with no hook; the remote's preamble then creates an empty one, and a
+  refresh has no renderer to update. The React DevTools extension creates the hook before the
+  page, so with the extension HMR works (unverified: the extension was not installed in the
+  check, a stub that behaves like it was).
+- **Fix**: in development the shell's entry starts with `apps/shell/src/dev/index.ts`
+  (`webpack.config.mjs`, dev mode only), which creates a minimal hook that keeps the renderers
+  (`reactDevtoolsHook.ts`) unless one exists. Checked: CSS and component edits apply inside the
+  shell, React state (a selected filter) survives, the production `main.js` is byte-identical.
+- **Upstream**: no (a host without its own Fast Refresh is not a case the Vite plugin covers;
+  the runtime's own comment says "it's important that renderer code runs _after_ this method
+  call").
 
 ### 19. A Webpack remote's dev server needs a CORS header, a Vite one does not
 
