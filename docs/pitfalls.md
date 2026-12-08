@@ -42,7 +42,7 @@ Each entry:
 | 26  | Production setup  | A 404 sent as `immutable` stays cached after the file appears            | no               |
 | 27  | Public demo       | In a shallow clone, `git log -- <path>` names the newest commit          | no               |
 | 28  | Module Federation | Fast Refresh of a Vite remote in a Webpack host: accepted, not rendered  | no               |
-| 29  | Module Federation | In dev, a Vite remote loads its own `react-dom` next to the host's       | unverified       |
+| 29  | Module Federation | In dev, a Vite remote runs a second `react-dom` and React                | report candidate |
 
 ## Routing
 
@@ -79,22 +79,38 @@ Each entry:
 
 ## Module Federation
 
-### 29. In dev, a Vite remote loads its own `react-dom` next to the host's
+### 29. In dev, a Vite remote runs its own `react-dom` and React next to the host's
 
 - **Symptom**: checked with `@module-federation/vite` 1.23.11, Vite 8.3.5, React 19.3.1. On
   the shell's `/catalog` in `pnpm dev`, two copies of `react-dom` 19.3.1 registered in the
   React DevTools hook: the shell's (Webpack) and one from the catalog's Vite prebundle
   (`/node_modules/.vite/deps/react-dom_profiling.js`, requested by the catalog's
-  `remoteEntry.js` through its `localSharedImportMap`). The page renders with the shell's copy
-  and works. On the production build (the public demo) only one copy registers.
-- **Cause**: in `serve` the plugin adds the common subpaths of a shared package as shares of
-  their own, with the remote as provider, including `react-dom/profiling`
-  (`lib/index.js`, around lines 12515-12545; comment at line 472). The shell does not share
-  `react-dom/profiling`, so the catalog's own copy is the only provider. Why the module is
-  executed at load time and not only on use: unverified (seen in the network initiators, not
-  traced in the source).
-- **Fix**: none; development only, harmless so far. React DevTools would list two renderers.
-- **Upstream**: unverified (may be intended for dev).
+  `remoteEntry.js` through its `localSharedImportMap`). The catalog's
+  `react/jsx-dev-runtime` also requires its own prebundled React (`require_react` from
+  `react-*.js`), whose `useState` is not the shell's. The page renders with the shell's React and
+  react-dom, hooks work. On the production build (the public demo) one renderer registers.
+- **Cause**: in `serve` the plugin turns the "common subpaths" of `react` and `react-dom` into
+  shares of their own with the remote as provider: `react/jsx-dev-runtime`,
+  `react/compiler-runtime`, `react-dom/profiling` (`COMMON_SHARED_SUBPATHS` in
+  `lib/sharedKeyMatcher-*.js`; added in `lib/index.js`, around lines 12515-12545). The dev
+  manifest lists 9 shares, the production one our 6. At start-up `remoteEntry.js` seeds every
+  share marked `materialize: true` (`__mfSeedLocalShared`, around line 4807): from the host if
+  the host provides it, otherwise from the remote's own copy. The shell provides none of the
+  three. Why they are marked although the catalog never imports `react-dom/profiling`:
+  `getMaterializedShares` (around line 4355) adds the shares of every package that a used
+  share depends on, reading `peerDependenciesMeta` too, and `react-i18next` lists `react-dom`
+  there (optional). The flags and the seed order were checked in the generated module; that
+  `react-i18next` is the trigger is read in the source (the only shared package that lists
+  `react-dom`), not tested by removing it.
+- **Fix**: none, by choice: development only and harmless so far (React DevTools would list two
+  renderers; the catalog's JSX dev runtime uses its own React's dev internals). Checked
+  workaround, not applied: `shareKey: 'react-dom'` on the `react-dom` share in the catalog's
+  `vite.config.ts` stops the subpaths for it (the plugin skips them when `request` or
+  `shareKey` is set): one renderer, HMR works, the production build differs only by that
+  explicit `shareKey`. Not applied because it relies on that undocumented condition and changes
+  the production config for a dev-only issue.
+- **Upstream**: report candidate (seeding a dev-only subpath that the remote never imports and
+  the host does not provide runs a second React renderer on the host's page).
 
 ### 28. Fast Refresh of a Vite remote inside a Webpack host is accepted but not rendered
 
