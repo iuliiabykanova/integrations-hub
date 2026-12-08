@@ -36,7 +36,8 @@ the Fastify mock API) only runs where Docker runs. Constraints for the demo:
 5. **CI**: `deploy-demo.yml` deploys the shell after the Docker workflow passed on `main`, runs
    the first release if nothing is live, then the smoke test and the e2e tests against the demo.
    `release-remote.yml` and `switch-versions.yml` publish a version and switch to it (or back),
-   then check the switch over HTTP and in a browser.
+   then check the switch over HTTP and in a browser. (Since ADR 0006 `deploy-demo.yml` also
+   releases changed remotes on its own; the two workflows stay for releases by hand.)
 
 ## Consequences
 
