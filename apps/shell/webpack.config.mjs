@@ -14,7 +14,9 @@ export default (_env, argv) => {
   const isProduction = argv.mode === 'production';
 
   return {
-    entry: './src/index.ts',
+    // In development, src/dev runs first: it prepares the page for the remotes' React Fast
+    // Refresh before the shell's react-dom loads (docs/pitfalls.md #28).
+    entry: isProduction ? './src/index.ts' : ['./src/dev/index.ts', './src/index.ts'],
     output: {
       path: path.resolve(dirname, 'dist'),
       // The entry (main.js) keeps a stable name: the MF runtime resolves the entry chunk's

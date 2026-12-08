@@ -7,3 +7,8 @@ declare module '*.module.css' {
 
 // Plain .css files are global stylesheets imported for side effects only.
 declare module '*.css';
+
+// Set by the React DevTools extension, or in development by src/dev (pitfall #28).
+interface Window {
+  __REACT_DEVTOOLS_GLOBAL_HOOK__?: unknown;
+}
