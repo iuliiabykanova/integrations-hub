@@ -144,10 +144,39 @@ until the new catalog is released.
   connection, so `remoteEntry.js` itself arrived about 70 ms later.
 - The gain grows with the API's latency, up to the gap between `remoteEntry.js` and the
   first render (about 200 ms here): the local mock API answers in about 160 ms on this
-  throttled connection, the demo's is slower. The demo has not been measured with this change.
+  throttled connection, the demo's is slower (see below).
 - With a catalog version that has no `./prefetch`, the page loads as before, without errors in
   the console.
 - What is left of the chain is the remote's own code: `remoteEntry.js` → `loadShare` → the page.
+
+The public demo (2026-12-08, shell of #43, same throttling, one location). Day-to-day noise on
+the demo is larger than this change (FCP varied by about 350 ms between days), so this is an A/B
+in one session instead of a comparison with an earlier run: the same shell, with `registry.json`
+rewritten in the browser (Playwright `page.route`, for both variants) to catalog 1.0.0, without
+`./prefetch`, or to 1.1.0, with it. Runs alternate between the two, 7 each, median:
+
+| `/catalog`            | 1.0.0 | 1.1.0    | Difference |
+| --------------------- | ----- | -------- | ---------- |
+| FCP                   | 1920  | 1924     | +4         |
+| remoteEntry.js        | 2331  | 2373     | +42        |
+| shared modules ready  | 2616  | 2631     | +15        |
+| `/api/services` start | 2640  | 2451     | −189       |
+| `/api/services` end   | 2931  | 2752     | −179       |
+| **LCP**               | 2952  | **2768** | **−184**   |
+| LCP − FCP             | 1108  | 844      | −264       |
+
+- **On the demo the gain is 2.5 times the local one** (−184 vs −72 ms), as expected: the API
+  answers in about 300 ms there (a Durable Object in one location) against about 160 ms locally,
+  so more of it is hidden behind the remote's code. 1.1.0 was faster in every pair of runs
+  without a network outlier (by 96–356 ms).
+- One request per page in both variants: the page takes the prefetched response instead of
+  sending its own.
+- `/catalog` on the demo is still above the 2.5 s "good" threshold (2.77 s). Unlike locally, the
+  API is still the last step here: its response arrives about 120 ms after the shared modules
+  (315 ms with 1.0.0). Starting it earlier would need the request before `remoteEntry.js`, that
+  is, in the shell, which by design knows nothing about the catalog's API.
+- Not comparable with the demo table of 2026-12-04 (3064 ms): FCP of that day was 140 ms higher,
+  which is the day-to-day noise the A/B avoids.
 
 ## Next steps suggested by the numbers
 
@@ -158,5 +187,5 @@ Not done yet; each would need its own measurement:
   Module Federation runtime.
 - **Prefetch remotes on intent**: load a remote's manifest and entry when the user hovers or
   focuses its menu link.
-- **The demo's API**: `/api` is the last step on the demo; the Durable Object is in one location,
-  so its latency depends on where the user is.
+- **The demo's API**: the Durable Object is in one location, so its latency depends on where the
+  user is. On `/catalog` the prefetch now hides about 180 ms of its 300 ms (above).
