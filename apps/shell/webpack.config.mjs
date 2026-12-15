@@ -75,6 +75,13 @@ export default (_env, argv) => {
             },
           ],
         },
+        {
+          // The link preview image, required from public/index.html. A stable name in the
+          // build's root, not a content hash: crawlers cache previews by URL anyway.
+          test: /\.png$/,
+          type: 'asset/resource',
+          generator: { filename: '[name][ext]' },
+        },
       ],
     },
     plugins: [
