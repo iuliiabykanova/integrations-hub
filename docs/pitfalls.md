@@ -43,6 +43,7 @@ Each entry:
 | 27  | Public demo       | In a shallow clone, `git log -- <path>` names the newest commit          | no               |
 | 28  | Module Federation | Fast Refresh of a Vite remote in a Webpack host: accepted, not rendered  | no               |
 | 29  | Module Federation | In dev, a Vite remote runs a second `react-dom` and React                | report candidate |
+| 30  | Tooling           | Webpack 5.111 minifies HtmlWebpackPlugin's output again, without quotes  | no               |
 
 ## Routing
 
@@ -400,6 +401,25 @@ Each entry:
 - **Upstream**: no (documented behaviour of KV).
 
 ## Tooling
+
+### 30. Webpack 5.111 minifies HtmlWebpackPlugin's output again, without quotes
+
+- **Symptom**: the shell's production `index.html` had attribute values without quotes and void
+  tags without a closing slash (`<meta property=og:url content=https://….workers.dev/>`),
+  although HtmlWebpackPlugin's default minify options keep both (`keepClosingSlash: true`, no
+  `removeAttributeQuotes`). Calling `html-minifier-terser` 6.1.0 with those options directly
+  keeps the quotes.
+- **Cause**: webpack 5.111.1 ships native HTML support. `experiments.html` defaults to `"auto"`
+  and stays on when no user rule matches `.html` (`lib/config/defaults.js`), and the default
+  minimizer then also minifies every emitted `.html` asset with webpack's own minifier
+  (`lib/html/htmlMinify.js`, `optimization.minimizeOptions.html`), after HtmlWebpackPlugin has
+  minified it. Unquoted values are valid HTML; whether a link preview crawler misreads them is
+  `unverified`, but `content=https://….dev/>` is the shape naive parsers get wrong.
+- **Fix**: `optimization.minimizeOptions.html: false` in `apps/shell/webpack.config.mjs`. The
+  page is minified once, by HtmlWebpackPlugin, with quotes; JavaScript minification is unchanged
+  (`main.js` byte-identical).
+- **Upstream**: no (documented new default; webpack's own comment in `lib/html/syntax.js` notes
+  that dropping quotes can break post-processors that assume them).
 
 ### 13. TypeScript 7 is not supported by typescript-eslint yet
 
