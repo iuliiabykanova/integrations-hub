@@ -75,6 +75,13 @@ export default (_env, argv) => {
             },
           ],
         },
+        {
+          // The link preview image, required from public/index.html. A stable name in the
+          // build's root, not a content hash: crawlers cache previews by URL anyway.
+          test: /\.png$/,
+          type: 'asset/resource',
+          generator: { filename: '[name][ext]' },
+        },
       ],
     },
     plugins: [
@@ -93,6 +100,13 @@ export default (_env, argv) => {
         dts: false,
       }),
     ],
+    optimization: {
+      // Since 5.111 webpack minifies every emitted .html again with its own minifier, which
+      // drops attribute quotes (content=https://example.dev/>). Link preview crawlers are not
+      // always full HTML parsers, so index.html is minified by HtmlWebpackPlugin alone, which
+      // keeps them (docs/pitfalls.md #30).
+      minimizeOptions: { html: false },
+    },
     devtool: isProduction ? 'source-map' : 'eval-cheap-module-source-map',
     devServer: {
       port: 3000,

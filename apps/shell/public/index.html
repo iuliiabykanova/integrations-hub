@@ -3,7 +3,37 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Integrations Hub</title>
+    <title>Integrations Hub: micro-frontend reference architecture</title>
+    <meta
+      name="description"
+      content="Module Federation, Webpack + Vite, runtime remote registry, resilient loading."
+    />
+    <!--
+      Link previews (Open Graph, read by LinkedIn, Slack, Telegram and others). Crawlers do not
+      run JavaScript, so these tags are static and in English. og:url and og:image must be
+      absolute: they name the public demo, the only origin a crawler can reach. Nothing else in
+      the shell depends on the host, so the same build still runs on any origin.
+    -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Integrations Hub" />
+    <meta property="og:title" content="Integrations Hub" />
+    <meta
+      property="og:description"
+      content="Micro-frontend reference architecture: Module Federation, Webpack + Vite, runtime registry, one-command rollbacks."
+    />
+    <meta property="og:url" content="https://integrations-hub.iuliiabykanova.workers.dev/" />
+    <!-- require() emits og.png into the build under a stable name (webpack.config.mjs). -->
+    <meta
+      property="og:image"
+      content="https://integrations-hub.iuliiabykanova.workers.dev<%= require('./og.png') %>"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Developer portal: monthly quota, requests over the last 7 days and API keys"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div id="root"></div>
