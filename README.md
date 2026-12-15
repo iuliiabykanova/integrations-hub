@@ -4,9 +4,51 @@
 
 Micro-frontend reference architecture: Module Federation, Webpack + Vite, runtime remote registry, resilient loading.
 
+**Live demo: [https://integrations-hub.iuliiabykanova.workers.dev](https://integrations-hub.iuliiabykanova.workers.dev)** · [Architecture decisions](docs/adr) · [Measurements](docs/measurements.md) · [Pitfalls](docs/pitfalls.md)
+
+![Developer portal: monthly quota, requests over the last 7 days and API keys](docs/screenshot.png)
+
+## What this is
+
+A small, working platform where marketplace sellers browse a catalog of integration services and
+manage API keys, built as independently deployed micro-frontends. The domain is invented; the
+point is the architecture and the trade-offs behind it:
+
+- **Runtime registry.** The shell is built without knowing its remotes. A `registry.json` says
+  which version of each remote is live, so a deploy or a rollback is one command and rebuilds
+  nothing.
+- **Mixed bundlers.** One remote is built with Vite, the other with Webpack, and both share a
+  single list of singleton dependencies.
+- **Isolated state.** The developer portal keeps its Redux Toolkit store inside the remote.
+  Remotes talk to each other through typed events, not through a shared store.
+- **Failures stay contained.** A remote that is down or crashes replaces only its own route,
+  with a timeout, retries and a "Try again" fallback.
+- **Measured, not assumed.** Sharing singletons makes every remote route about 25 % lighter;
+  requesting the registry and manifest early cut the LCP of remote routes by about 240 ms locally.
+
+Every decision has an [ADR](docs/adr) with the alternatives considered, and the traps met on the
+way are written down in [pitfalls](docs/pitfalls.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser] --> S["Shell (Webpack)<br/>routing, layout, notifications"]
+  S -- "reads at runtime" --> R[("registry.json<br/>live version per remote")]
+  S -- "/catalog: loads the live version" --> C["Catalog (Vite remote)<br/>services showcase"]
+  S -- "/developer: loads the live version" --> P["Developer portal (Webpack remote)<br/>API keys, usage, own Redux store"]
+  C -- "/api/services" --> A[("API")]
+  P -- "/api/keys, /api/usage" --> A
+  P -. "typed window events<br/>apiKey:created / revoked" .-> S
+```
+
+Production: one nginx origin serves the shell, every remote version
+(`/remotes/<name>/<version>/`, cached for a year) and the registry (`no-store`). The public demo
+runs the same contract on Cloudflare Workers.
+
 ## Status
 
-Work in progress. See the [issues](../../issues) for the current roadmap.
+Reference implementation, actively maintained. See the [issues](../../issues) for the roadmap.
 
 ## Getting started
 
@@ -61,8 +103,7 @@ smoke test, then deploys and rolls back the catalog on the running setup
 On Cloudflare Workers ([ADR 0002](docs/adr/0002-public-demo-on-cloudflare.md)): the shell as
 static assets, published remote versions and the registry in Workers KV, and a Worker
 implementation of the mock API's contract with its keys in a Durable Object, all on one origin
-(`infra/cloudflare`). The URL is
-printed in the summary of the "Deploy demo" workflow run.
+(`infra/cloudflare`): [integrations-hub.iuliiabykanova.workers.dev](https://integrations-hub.iuliiabykanova.workers.dev).
 
 - **Every commit on `main`**: `.github/workflows/deploy-demo.yml` runs after the Docker
   workflow passed. It deploys the shell, then releases each remote whose sources changed and
