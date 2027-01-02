@@ -186,9 +186,15 @@ Each entry:
   `"ws": "8.21.3"` exactly in its `package.json`, and so does the latest 2.9.5 (checked with
   `npm view`), so neither a lockfile update nor an MF bump picks a patched version. `ws` runs in
   Node for the plugin's type server; with `dts: false` it is installed but not started.
-- **Fix**: `overrides: '@module-federation/dts-plugin>ws': 8.23.0` in `pnpm-workspace.yaml`
+- **Update (2027-01-02)**: four more high advisories (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+  GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w) cover 8.23.0 as well; 8.23.4 patches all of them.
+  The latest dts-plugin, 2.9.7, pins 8.23.1, so an MF bump still does not help. Dependabot's own
+  `ws` update job failed on `main`; that the exact override blocks it is `unverified`. The
+  override covers only MF's copy: `webpack-dev-server` and `webpack-dev-middleware` take `ws` by
+  range, so the lockfile needs `pnpm update -r --depth 100 ws` too.
+- **Fix**: `overrides: '@module-federation/dts-plugin>ws': 8.23.4` in `pnpm-workspace.yaml`
   (scoped to that one parent; a minor within 8.x). Build, unit and e2e tests pass. Remove the
-  override once an MF release moves past the pin; check with
+  override once an MF release pins a patched version or a range; check with
   `npm view @module-federation/dts-plugin dependencies.ws`.
 - **Upstream**: report candidate (module-federation/core): a range such as `^8.21.3` instead of
   an exact pin would let users take security patches without waiting for an MF release.
